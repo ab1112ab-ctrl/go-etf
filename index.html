@@ -36,7 +36,7 @@ textarea{resize:vertical}
 /* 경고 */
 .warn{background:var(--warnbg);color:#92400e;border-radius:12px;padding:10px 14px;margin:12px 0 0;font-size:14px}
 /* 탭 */
-.tabs{display:flex;gap:6px;margin:14px 0 10px;overflow-x:auto;align-items:center}
+.tabs{display:flex;gap:6px;margin:14px 0 10px;overflow-x:auto;align-items:center;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
 .tabs button{background:#fff;border:1px solid var(--line);border-radius:99px;padding:7px 14px;white-space:nowrap;font-size:14px}
 .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .tabs select{width:auto;margin-left:auto;border-radius:99px;font-size:13px;padding:6px 10px}
@@ -108,7 +108,7 @@ textarea{resize:vertical}
   <div class="big" id="total">-</div>
   <span class="fx" id="fxChip" onclick="openFx()"></span>
   <div class="chips">
-    <div class="chip ok" onclick="setTab('ok')"><span>🟢 더 살 수 있음</span><b id="cOk">0</b></div>
+    <div class="chip ok" onclick="setTab('ok')"><span>🟢 살 수 있음</span><b id="cOk">0</b></div>
     <div class="chip stop" onclick="setTab('stop')"><span>🔴 매수 멈춤</span><b id="cStop">0</b></div>
     <div class="chip unk" onclick="setTab('unk')"><span>⚪ 티어 미정</span><b id="cUnk">0</b></div>
   </div>
