@@ -306,7 +306,7 @@ async function fetchFx(){
   const get=async(url,pick)=>{try{const j=await (await fetch(url)).json();return pick(j)}catch(e){return null}};
   const [a,b]=await Promise.all([
     get('https://open.er-api.com/v6/latest/USD',j=>j.result==='success'&&j.rates&&j.rates.KRW?{v:j.rates.KRW,at:new Date(j.time_last_update_unix*1000).toISOString().slice(0,10),src:'open.er-api'}:null),
-    get('https://api.frankfurter.app/latest?from=USD&to=KRW',j=>j.rates&&j.rates.KRW?{v:j.rates.KRW,at:j.date,src:'ECB(frankfurter)'}:null)]);
+    get('https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW',j=>j.rates&&j.rates.KRW?{v:j.rates.KRW,at:j.date,src:'ECB(frankfurter)'}:null)]);
   return {a,b};
 }
 function fxCheck(a,b){
