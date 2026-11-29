@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<title>내 ETF 비중 관리판</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GO ETF</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:'Malgun Gothic',sans-serif;font-size:14px;color:#222;background:#f4f5f7}
@@ -58,7 +58,9 @@ legend{font-weight:700;padding:0 4px}
   header button{padding:6px 8px;font-size:13px}
   header .fx{width:100%}
   main{padding:8px}
-  .card{min-width:0;flex:1 1 30%;padding:6px 10px}
+  .card{min-width:0;flex:1 1 28%;padding:6px 8px}
+  #sec,#exl{display:block;overflow-x:auto}
+  .legend{font-size:11px}
   .card b{font-size:16px}
   #tbl,#tbl tbody{display:block}
   #tbl tr:first-child{display:none}
@@ -76,7 +78,7 @@ legend{font-weight:700;padding:0 4px}
 </head>
 <body>
 <header>
-  <h1>📊 내 ETF 비중 관리판</h1>
+  <h1>📊 GO ETF · 비중 관리판</h1>
   <div class="fx">💵 환율(원/달러) <input id="fx" type="number" step="0.1" placeholder="모름"> <span id="fxAt" class="sm" style="color:#cfd8e3"></span></div>
   <button onclick="pickFile('KR')">📥 국내 엑셀</button>
   <button onclick="pickFile('US')">📥 미국 엑셀</button>
@@ -365,7 +367,7 @@ function render(){
   $('#fx').value=D.fx??'';
   $('#fxAt').textContent=D.fx?('직접 입력 '+(D.fxAt||'')):'⚠ 환율 모름';
   $('#bkAt').textContent='마지막 백업: '+(D.backupAt||'없음');
-  $('#savedAt').textContent='이 PC 브라우저에 자동 저장됨 · 마지막 저장 '+(D.savedAt||'-')+' · 브라우저 기록을 지우면 사라질 수 있으니 가끔 💾 백업하세요.';
+  $('#savedAt').textContent='이 기기 브라우저에 자동 저장됨 · 마지막 저장 '+(D.savedAt||'-')+' · 브라우저 기록을 지우면 사라질 수 있으니 가끔 💾 백업하세요.';
   // 경고
   const w=[];
   if(r.missing.length) w.push('비중 계산 못 함 → 가격(또는 환율) 모름: '+r.missing.map(esc).join(', '));
