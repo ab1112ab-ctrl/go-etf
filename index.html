@@ -2,115 +2,138 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
 <title>GO ETF</title>
 <style>
+:root{--bg:#f3f4f6;--card:#fff;--ink:#111827;--sub:#6b7280;--line:#e5e7eb;--ok:#059669;--okbg:#ecfdf5;--stop:#dc2626;--stopbg:#fef2f2;--warn:#d97706;--warnbg:#fffbeb;--unk:#6b7280;--unkbg:#f3f4f6;--pri:#2563eb}
 *{box-sizing:border-box}
-body{margin:0;font-family:'Malgun Gothic',sans-serif;font-size:14px;color:#222;background:#f4f5f7}
-header{background:#2f3a4a;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-header h1{font-size:18px;margin:0 12px 0 0}
-header .fx{display:flex;gap:6px;align-items:center;background:#3e4b5e;padding:4px 8px;border-radius:6px}
-header input{width:90px}
-button{cursor:pointer;border:1px solid #bbb;background:#fff;border-radius:5px;padding:5px 10px;font:inherit}
-button.p{background:#2f6fd6;color:#fff;border-color:#2f6fd6}
-button.d{color:#c62828}
-header button{border-color:#56657c}
-input,select,textarea{font:inherit;padding:4px 6px;border:1px solid #bbb;border-radius:4px}
-main{padding:12px 16px}
-.cards{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.card{background:#fff;border-radius:8px;padding:8px 14px;box-shadow:0 1px 2px #0002;min-width:120px}
-.card b{display:block;font-size:20px}
-.card span{color:#666;font-size:12px}
-.warn{background:#fff3cd;border:1px solid #f0d27a;padding:8px 12px;border-radius:6px;margin-bottom:10px}
-table{border-collapse:collapse;width:100%;background:#fff}
-th,td{border-bottom:1px solid #e3e3e3;padding:5px 6px;text-align:right;white-space:nowrap}
-th{background:#eef1f5;position:sticky;top:0;cursor:pointer;font-weight:600}
-td.l,th.l{text-align:left}
-tr:hover td{background:#f7faff}
-.nm{color:#1a4fa3;cursor:pointer;font-weight:600}
-.sm{color:#777;font-size:12px}
-.b{display:inline-block;padding:1px 7px;border-radius:9px;font-size:12px;font-weight:700}
-.tA{background:#1b5e20;color:#fff}.tB{background:#2e7d32;color:#fff}.tC{background:#9e9d24;color:#fff}.tD{background:#ef6c00;color:#fff}.tX{background:#555;color:#fff}.t_{background:#ddd;color:#555}
-.main{background:#6a1b9a;color:#fff}
-.st-stop{color:#c62828;font-weight:700}.st-warn{color:#e65100;font-weight:700}.st-ok{color:#2e7d32}.st-unk{color:#888}
-.simn{width:46px;text-align:right}
-h2{font-size:16px;margin:18px 0 6px}
-.modal{position:fixed;inset:0;background:#0006;display:none;align-items:flex-start;justify-content:center;overflow:auto;z-index:10}
+body{margin:0;font-family:'Pretendard','Malgun Gothic',system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:15px;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:#e5e7eb;color:var(--ink)}
+button.p{background:var(--pri);color:#fff}
+button.d{background:#fee2e2;color:var(--stop)}
+button.g{background:transparent;color:var(--sub);padding:6px 8px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;width:100%}
+textarea{resize:vertical}
+.wrap{max-width:1100px;margin:0 auto;padding:0 14px 40px}
+/* 머리 */
+.top{position:sticky;top:0;z-index:5;background:#111827;color:#fff}
+.top .in{max-width:1100px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:8px}
+.top h1{font-size:19px;margin:0;flex:1;letter-spacing:.3px}
+.top button{background:#1f2937;color:#fff;padding:7px 12px}
+.pill{font-size:12px;padding:5px 10px;border-radius:99px;background:#1f2937;color:#d1d5db;cursor:pointer;white-space:nowrap}
+/* 요약 */
+.hero{background:#111827;color:#fff;padding:4px 0 18px}
+.hero .in{max-width:1100px;margin:0 auto;padding:0 14px}
+.hero .lbl{color:#9ca3af;font-size:13px}
+.hero .big{font-size:30px;font-weight:800;margin:2px 0 10px}
+.fx{display:inline-flex;gap:6px;align-items:center;background:#1f2937;border-radius:99px;padding:5px 12px;font-size:13px;color:#d1d5db;cursor:pointer}
+.fx b{color:#fff}
+.chips{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.chip{flex:1;min-width:90px;background:#1f2937;border-radius:12px;padding:8px 12px;cursor:pointer}
+.chip span{font-size:12px;color:#9ca3af;display:block}
+.chip b{font-size:20px}
+.chip.ok b{color:#34d399}.chip.stop b{color:#f87171}.chip.unk b{color:#d1d5db}
+/* 경고 */
+.warn{background:var(--warnbg);color:#92400e;border-radius:12px;padding:10px 14px;margin:12px 0 0;font-size:14px}
+/* 탭 */
+.tabs{display:flex;gap:6px;margin:14px 0 10px;overflow-x:auto;align-items:center}
+.tabs button{background:#fff;border:1px solid var(--line);border-radius:99px;padding:7px 14px;white-space:nowrap;font-size:14px}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs select{width:auto;margin-left:auto;border-radius:99px;font-size:13px;padding:6px 10px}
+/* 카드 */
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.c{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 2px #0000000d;cursor:pointer;border-left:5px solid var(--unk)}
+.c.ok{border-left-color:var(--ok)}.c.stop{border-left-color:var(--stop)}.c.warn{border-left-color:var(--warn)}
+.c .r1{display:flex;align-items:center;gap:6px}
+.c .nm{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c .w{margin-left:auto;font-size:22px;font-weight:800}
+.c .meta{font-size:12px;color:var(--sub);margin-top:2px}
+.bar{position:relative;height:10px;background:#f3f4f6;border-radius:99px;margin:10px 0 4px;overflow:visible}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--ok)}
+.bar.stop i{background:var(--stop)}.bar.warn i{background:var(--warn)}.bar.unk i{background:#9ca3af}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#111827;text-decoration:none}
+.barl{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+.st{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:99px;font-size:13px;font-weight:700}
+.st.ok{background:var(--okbg);color:var(--ok)}.st.stop{background:var(--stopbg);color:var(--stop)}.st.warn{background:var(--warnbg);color:var(--warn)}.st.unk{background:var(--unkbg);color:var(--unk)}
+.b{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:800;color:#fff;flex:none}
+.tA{background:#047857}.tB{background:#2563eb}.tC{background:#7c3aed}.tD{background:#d97706}.tX{background:#4b5563}.t_{background:#d1d5db;color:#374151}
+.main{background:#111827}.rec{background:#eef2ff;color:#4338ca}
+.empty{background:#fff;border-radius:14px;padding:30px;text-align:center;color:var(--sub)}
+/* 섹터 */
+.sec{background:#fff;border-radius:14px;padding:14px;margin-top:14px}
+.sec h3{margin:0 0 10px;font-size:15px}
+.srow{display:grid;grid-template-columns:110px 1fr 60px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.srow .sb{height:8px;background:#f3f4f6;border-radius:99px;overflow:hidden}.srow .sb i{display:block;height:100%;background:#6366f1}
+.foot{font-size:12px;color:var(--sub);margin-top:14px;line-height:1.6}
+/* 창 */
+.modal{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:10}
 .modal.on{display:flex}
-.box{background:#fff;margin:30px 0;border-radius:10px;padding:16px 20px;width:min(980px,96vw)}
-.box h3{margin:0 0 10px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 12px}
-.grid label{display:flex;flex-direction:column;font-size:12px;color:#555}
-.grid label.w2{grid-column:span 2}.grid label.w4{grid-column:span 4}
-fieldset{border:1px solid #ddd;border-radius:6px;margin:10px 0;padding:8px 12px}
-legend{font-weight:700;padding:0 4px}
-.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:20}
-.log{font-size:12px;color:#444;max-height:120px;overflow:auto;border:1px solid #eee;padding:4px 6px}
-.prev{max-height:340px;overflow:auto;border:1px solid #ddd}
-.prev td,.prev th{font-size:12px}
-.legend{font-size:12px;color:#555;margin:6px 0 10px}
-#sync{background:#3e4b5e;color:#fff}
-/* ---- 휴대폰 화면 ---- */
-@media (max-width:760px){
-  body{font-size:15px}
-  header{padding:8px 10px;gap:6px}
-  header h1{font-size:16px;width:100%}
-  header button{padding:6px 8px;font-size:13px}
-  header .fx{width:100%}
-  main{padding:8px}
-  .card{min-width:0;flex:1 1 28%;padding:6px 8px}
-  #sec,#exl{display:block;overflow-x:auto}
-  .legend{font-size:11px}
-  .card b{font-size:16px}
-  #tbl,#tbl tbody{display:block}
-  #tbl tr:first-child{display:none}
-  #tbl tr{display:flex;flex-wrap:wrap;background:#fff;margin-bottom:8px;border-radius:8px;box-shadow:0 1px 2px #0002;padding:6px 8px}
-  #tbl td{border:0;padding:2px 6px 2px 0;white-space:normal;text-align:left;font-size:13px}
-  #tbl td:first-child{width:100%;font-size:15px}
-  #tbl td[data-l]::before{content:attr(data-l)' ';color:#888;font-size:11px}
-  #tbl td.st-stop,#tbl td.st-ok,#tbl td.st-warn,#tbl td.st-unk{width:100%}
-  .grid{grid-template-columns:1fr 1fr}
-  .grid label.w4{grid-column:span 2}
-  .box{margin:8px 0;padding:12px}
-  th,td{padding:4px}
-}
+.box{background:#fff;width:min(760px,100vw);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px}
+@media(min-width:800px){.modal{align-items:center}.box{border-radius:18px}}
+.box h3{margin:0 0 4px;font-size:20px}
+.sect{border-top:1px solid var(--line);padding:14px 0 6px;margin-top:10px}
+.sect>h4{margin:0 0 10px;font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub)}
+.grid .full{grid-column:1/-1}
+.btns{display:flex;gap:8px;margin-top:16px;position:sticky;bottom:-18px;background:#fff;padding:10px 0}
+.btns .sp{flex:1}
+.calc{background:#f9fafb;border-radius:12px;padding:12px}
+.calc .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.step{display:inline-flex;align-items:center;gap:0;border:1px solid #d1d5db;border-radius:10px;overflow:hidden}
+.step button{border-radius:0;background:#fff;padding:6px 14px;font-size:18px}
+.step input{width:60px;border:0;text-align:center;border-radius:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin-top:8px}
+.kv span{color:var(--sub)}
+.recbox{background:#eef2ff;border-radius:12px;padding:12px;font-size:13px;line-height:1.6;margin-bottom:10px}
+.recbox b{color:#3730a3}
+.menu button{display:block;width:100%;text-align:left;background:#f9fafb;margin:6px 0;padding:13px 14px}
+.log{font-size:12px;color:#374151;max-height:140px;overflow:auto;background:#f9fafb;border-radius:8px;padding:8px}
+.prev{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.prev table{border-collapse:collapse;width:100%;font-size:12px}
+.prev td,.prev th{border-bottom:1px solid var(--line);padding:5px;white-space:nowrap;text-align:right}
+.prev .l{text-align:left}
+.sm{font-size:12px;color:var(--sub)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 18px;border-radius:12px;display:none;z-index:30;max-width:90vw}
 </style>
 </head>
 <body>
-<header>
-  <h1>📊 GO ETF · 비중 관리판</h1>
-  <div class="fx">💵 환율(원/달러) <input id="fx" type="number" step="0.1" placeholder="모름"> <span id="fxAt" class="sm" style="color:#cfd8e3"></span></div>
-  <button onclick="pickFile('KR')">📥 국내 엑셀</button>
-  <button onclick="pickFile('US')">📥 미국 엑셀</button>
-  <button onclick="openDetail(null)">➕ 종목 추가</button>
-  <button onclick="openSettings()">⚙ 설정</button>
-  <button onclick="backup()">💾 백업</button>
-  <button onclick="$('#restoreFile').click()">♻ 복원</button>
-  <button id="sync" onclick="openSync()">☁ 연동 꺼짐</button>
-  <span id="bkAt" class="sm" style="color:#cfd8e3"></span>
-  <input type="file" id="xlsFile" accept=".xls,.xlsx,.csv" style="display:none">
-  <input type="file" id="restoreFile" accept=".json" style="display:none">
-</header>
-<main>
+<div class="top"><div class="in">
+  <h1>📊 GO ETF</h1>
+  <span class="pill" id="sync" onclick="openSync()">☁ 연동 꺼짐</span>
+  <button onclick="openMenu()">☰ 메뉴</button>
+</div></div>
+<div class="hero"><div class="in">
+  <div class="lbl">내 개별종목 총액 <span class="sm" style="color:#6b7280">(ETF·현금 제외)</span></div>
+  <div class="big" id="total">-</div>
+  <span class="fx" id="fxChip" onclick="openFx()"></span>
+  <div class="chips">
+    <div class="chip ok" onclick="setTab('ok')"><span>🟢 더 살 수 있음</span><b id="cOk">0</b></div>
+    <div class="chip stop" onclick="setTab('stop')"><span>🔴 매수 멈춤</span><b id="cStop">0</b></div>
+    <div class="chip unk" onclick="setTab('unk')"><span>⚪ 티어 미정</span><b id="cUnk">0</b></div>
+  </div>
+</div></div>
+<div class="wrap">
   <div id="warns"></div>
-  <div class="cards" id="cards"></div>
-  <div class="legend">상한에 닿으면 <b>매수 중지</b> 표시만 합니다 (팔라는 뜻 아님). 손실률·증권사 목표주가로 매수 추천하지 않습니다. 비중 = ETF·현금 뺀 개별종목 합계 기준.</div>
-  <table id="tbl"></table>
-  <h2>🏭 섹터별 비중 (참고용 · 한도 없음)</h2>
-  <table id="sec"></table>
-  <h2>📦 제외된 항목 (ETF·현금) <span class="sm">— 비중 계산에 안 들어감</span></h2>
-  <table id="exl"></table>
-  <p class="sm" id="savedAt"></p>
-</main>
+  <div class="tabs" id="tabs"></div>
+  <div class="list" id="list"></div>
+  <div class="sec" id="sec"></div>
+  <div class="foot">
+    · 상한에 닿으면 <b>매수 멈춤</b>만 표시해요 (팔라는 뜻 아님).<br>
+    · 손실률·증권사 목표주가로는 매수 추천하지 않아요. 비중 = ETF·현금 뺀 개별종목 합계 기준.<br>
+    · <span id="savedAt"></span>
+  </div>
+</div>
 
 <div class="modal" id="mDetail"><div class="box" id="detailBox"></div></div>
 <div class="modal" id="mImport"><div class="box" id="importBox"></div></div>
 <div class="modal" id="mSet"><div class="box" id="setBox"></div></div>
-<div class="modal" id="mAsk"><div class="box" style="width:min(420px,94vw)"><p id="askMsg" style="white-space:pre-line"></p><div class="btns"><button onclick="askDone(false)">취소</button><button class="p" onclick="askDone(true)">확인</button></div></div></div>
+<div class="modal" id="mAsk"><div class="box" style="width:min(420px,100vw)"><p id="askMsg" style="white-space:pre-line;font-size:16px"></p><div class="btns"><span class="sp"></span><button onclick="askDone(false)">취소</button><button class="p" onclick="askDone(true)">확인</button></div></div></div>
 <div class="toast" id="toast"></div>
-
-<datalist id="dlSector"></datalist>
-<datalist id="dlSub"></datalist>
+<input type="file" id="xlsFile" accept=".xls,.xlsx,.csv" style="display:none">
+<input type="file" id="restoreFile" accept=".json" style="display:none">
+<input type="file" id="recFile" accept=".json" style="display:none">
+<datalist id="dlSector"></datalist><datalist id="dlSub"></datalist>
 
 <script>/*! xlsx.js (C) 2013-present SheetJS -- http://sheetjs.com */
 var DO_NOT_EXPORT_CODEPAGE=true;var cptable={version:"1.15.0"};cptable[437]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[620]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäàąçêëèïîćÄĄĘęłôöĆûùŚÖÜ¢Ł¥śƒŹŻóÓńŃźż¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[737]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρσςτυφχψ░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀ωάέήϊίόύϋώΆΈΉΊΌΎΏ±≥≤ΪΫ÷≈°∙·√ⁿ²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[850]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´­±‗¾¶§÷¸°¨·¹³²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[852]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäůćçłëŐőîŹÄĆÉĹĺôöĽľŚśÖÜŤťŁ×čáíóúĄąŽžĘę¬źČş«»░▒▓│┤ÁÂĚŞ╣║╗╝Żż┐└┴┬├─┼Ăă╚╔╩╦╠═╬¤đĐĎËďŇÍÎě┘┌█▄ŢŮ▀ÓßÔŃńňŠšŔÚŕŰýÝţ´­˝˛ˇ˘§÷¸°¨˙űŘř■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[857]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäàåçêëèïîıÄÅÉæÆôöòûùİÖÜø£ØŞşáíóúñÑĞğ¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ºªÊËÈ�ÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµ�×ÚÛÙìÿ¯´­±�¾¶§÷¸°¨·¹³²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[861]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäàåçêëèÐðÞÄÅÉæÆôöþûÝýÖÜø£Ø₧ƒáíóúÁÍÓÚ¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[865]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø₧ƒáíóúñÑªº¿⌐¬½¼¡«¤░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[866]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмноп░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀рстуфхцчшщъыьэюяЁёЄєЇїЎў°∙·√№¤■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[874]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~€����…�����������‘’“”•–—�������� กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรฤลฦวศษสหฬอฮฯะัาำิีึืฺุู����฿เแโใไๅๆ็่้๊๋์ํ๎๏๐๑๒๓๔๕๖๗๘๙๚๛����",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[895]=function(){var e="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ČüéďäĎŤčěĚĹÍľǪÄÁÉžŽôöÓůÚýÖÜŠĽÝŘťáíóúňŇŮÔšřŕŔ¼§«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ",r=[],t={};for(var a=0;a!=e.length;++a){if(e.charCodeAt(a)!==65533)t[e.charAt(a)]=a;r[a]=e.charAt(a)}return{enc:t,dec:r}}();cptable[932]=function(){var e=[],r={},t=[],a;t[0]="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~���������������������������������｡｢｣､･ｦｧｨｩｪｫｬｭｮｯｰｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝﾞﾟ��������������������������������".split("");for(a=0;a!=t[0].length;++a)if(t[0][a].charCodeAt(0)!==65533){r[t[0][a]]=0+a;e[0+a]=t[0][a]}t[129]="����������������������������������������������������������������　、。，．・：；？！゛゜´｀¨＾￣＿ヽヾゝゞ〃仝々〆〇ー―‐／＼～∥｜…‥‘’“”（）〔〕［］｛｝〈〉《》「」『』【】＋－±×�÷＝≠＜＞≦≧∞∴♂♀°′″℃￥＄￠￡％＃＆＊＠§☆★○●◎◇◆□■△▲▽▼※〒→←↑↓〓�����������∈∋⊆⊇⊂⊃∪∩��������∧∨￢⇒⇔∀∃�����������∠⊥⌒∂∇≡≒≪≫√∽∝∵∫∬�������Å‰♯♭♪†‡¶����◯���".split("");for(a=0;a!=t[129].length;++a)if(t[129][a].charCodeAt(0)!==65533){r[t[129][a]]=33024+a;e[33024+a]=t[129][a]}t[130]="�������������������������������������������������������������������������������０１２３４５６７８９�������ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ�������ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ����ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをん��������������".split("");for(a=0;a!=t[130].length;++a)if(t[130][a].charCodeAt(0)!==65533){r[t[130][a]]=33280+a;e[33280+a]=t[130][a]}t[131]="����������������������������������������������������������������ァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミ�ムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶ��������ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ��������αβγδεζηθικλμνξοπρστυφχψω�����������������������������������������".split("");for(a=0;a!=t[131].length;++a)if(t[131][a].charCodeAt(0)!==65533){r[t[131][a]]=33536+a;e[33536+a]=t[131][a]}t[132]="����������������������������������������������������������������АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ���������������абвгдеёжзийклмн�опрстуфхцчшщъыьэюя�������������─│┌┐┘└├┬┤┴┼━┃┏┓┛┗┣┳┫┻╋┠┯┨┷┿┝┰┥┸╂�����������������������������������������������������������������".split("");for(a=0;a!=t[132].length;++a)if(t[132][a].charCodeAt(0)!==65533){r[t[132][a]]=33792+a;e[33792+a]=t[132][a]}t[135]="����������������������������������������������������������������①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ�㍉㌔㌢㍍㌘㌧㌃㌶㍑㍗㌍㌦㌣㌫㍊㌻㎜㎝㎞㎎㎏㏄㎡��������㍻�〝〟№㏍℡㊤㊥㊦㊧㊨㈱㈲㈹㍾㍽㍼≒≡∫∮∑√⊥∠∟⊿∵∩∪���������������������������������������������������������������������������������������������������".split("");for(a=0;a!=t[135].length;++a)if(t[135][a].charCodeAt(0)!==65533){r[t[135][a]]=34560+a;e[34560+a]=t[135][a]}t[136]="���������������������������������������������������������������������������������������������������������������������������������������������������������������亜唖娃阿哀愛挨姶逢葵茜穐悪握渥旭葦芦鯵梓圧斡扱宛姐虻飴絢綾鮎或粟袷安庵按暗案闇鞍杏以伊位依偉囲夷委威尉惟意慰易椅為畏異移維緯胃萎衣謂違遺医井亥域育郁磯一壱溢逸稲茨芋鰯允印咽員因姻引飲淫胤蔭���".split("");for(a=0;a!=t[136].length;++a)if(t[136][a].charCodeAt(0)!==65533){r[t[136][a]]=34816+a;e[34816+a]=t[136][a]}t[137]="����������������������������������������������������������������院陰隠韻吋右宇烏羽迂雨卯鵜窺丑碓臼渦嘘唄欝蔚鰻姥厩浦瓜閏噂云運雲荏餌叡営嬰影映曳栄永泳洩瑛盈穎頴英衛詠鋭液疫益駅悦謁越閲榎厭円�園堰奄宴延怨掩援沿演炎焔煙燕猿縁艶苑薗遠鉛鴛塩於汚甥凹央奥往応押旺横欧殴王翁襖鴬鴎黄岡沖荻億屋憶臆桶牡乙俺卸恩温穏音下化仮何伽価佳加可嘉夏嫁家寡科暇果架歌河火珂禍禾稼箇花苛茄荷華菓蝦課嘩貨迦過霞蚊俄峨我牙画臥芽蛾賀雅餓駕介会解回塊壊廻快怪悔恢懐戒拐改���".split("");for(a=0;a!=t[137].length;++a)if(t[137][a].charCodeAt(0)!==65533){r[t[137][a]]=35072+a;e[35072+a]=t[137][a]}t[138]="����������������������������������������������������������������魁晦械海灰界皆絵芥蟹開階貝凱劾外咳害崖慨概涯碍蓋街該鎧骸浬馨蛙垣柿蛎鈎劃嚇各廓拡撹格核殻獲確穫覚角赫較郭閣隔革学岳楽額顎掛笠樫�橿梶鰍潟割喝恰括活渇滑葛褐轄且鰹叶椛樺鞄株兜竃蒲釜鎌噛鴨栢茅萱粥刈苅瓦乾侃冠寒刊勘勧巻喚堪姦完官寛干幹患感慣憾換敢柑桓棺款歓汗漢澗潅環甘監看竿管簡緩缶翰肝艦莞観諌貫還鑑間閑関陥韓館舘丸含岸巌玩癌眼岩翫贋雁頑顔願企伎危喜器基奇嬉寄岐希幾忌揮机旗既期棋棄���".split("");for(a=0;a!=t[138].length;++a)if(t[138][a].charCodeAt(0)!==65533){r[t[138][a]]=35328+a;e[35328+a]=t[138][a]}t[139]="����������������������������������������������������������������機帰毅気汽畿祈季稀紀徽規記貴起軌輝飢騎鬼亀偽儀妓宜戯技擬欺犠疑祇義蟻誼議掬菊鞠吉吃喫桔橘詰砧杵黍却客脚虐逆丘久仇休及吸宮弓急救�朽求汲泣灸球究窮笈級糾給旧牛去居巨拒拠挙渠虚許距鋸漁禦魚亨享京供侠僑兇競共凶協匡卿叫喬境峡強彊怯恐恭挟教橋況狂狭矯胸脅興蕎郷鏡響饗驚仰凝尭暁業局曲極玉桐粁僅勤均巾錦斤欣欽琴禁禽筋緊芹菌衿襟謹近金吟銀九倶句区狗玖矩苦躯駆駈駒具愚虞喰空偶寓遇隅串櫛釧屑屈���".split("");for(a=0;a!=t[139].length;++a)if(t[139][a].charCodeAt(0)!==65533){r[t[139][a]]=35584+a;e[35584+a]=t[139][a]}t[140]="����������������������������������������������������������������掘窟沓靴轡窪熊隈粂栗繰桑鍬勲君薫訓群軍郡卦袈祁係傾刑兄啓圭珪型契形径恵慶慧憩掲携敬景桂渓畦稽系経継繋罫茎荊蛍計詣警軽頚鶏芸迎鯨�劇戟撃激隙桁傑欠決潔穴結血訣月件倹倦健兼券剣喧圏堅嫌建憲懸拳捲検権牽犬献研硯絹県肩見謙賢軒遣鍵険顕験鹸元原厳幻弦減源玄現絃舷言諺限乎個古呼固姑孤己庫弧戸故枯湖狐糊袴股胡菰虎誇跨鈷雇顧鼓五互伍午呉吾娯後御悟梧檎瑚碁語誤護醐乞鯉交佼侯候倖光公功効勾厚口向���".split("");for(a=0;a!=t[140].length;++a)if(t[140][a].charCodeAt(0)!==65533){r[t[140][a]]=35840+a;e[35840+a]=t[140][a]}t[141]="����������������������������������������������������������������后喉坑垢好孔孝宏工巧巷幸広庚康弘恒慌抗拘控攻昂晃更杭校梗構江洪浩港溝甲皇硬稿糠紅紘絞綱耕考肯肱腔膏航荒行衡講貢購郊酵鉱砿鋼閤降�項香高鴻剛劫号合壕拷濠豪轟麹克刻告国穀酷鵠黒獄漉腰甑忽惚骨狛込此頃今困坤墾婚恨懇昏昆根梱混痕紺艮魂些佐叉唆嵯左差査沙瑳砂詐鎖裟坐座挫債催再最哉塞妻宰彩才採栽歳済災采犀砕砦祭斎細菜裁載際剤在材罪財冴坂阪堺榊肴咲崎埼碕鷺作削咋搾昨朔柵窄策索錯桜鮭笹匙冊刷���".split("");for(a=0;a!=t[141].length;++a)if(t[141][a].charCodeAt(0)!==65533){r[t[141][a]]=36096+a;e[36096+a]=t[141][a]}t[142]="����������������������������������������������������������������察拶撮擦札殺薩雑皐鯖捌錆鮫皿晒三傘参山惨撒散桟燦珊産算纂蚕讃賛酸餐斬暫残仕仔伺使刺司史嗣四士始姉姿子屍市師志思指支孜斯施旨枝止�死氏獅祉私糸紙紫肢脂至視詞詩試誌諮資賜雌飼歯事似侍児字寺慈持時次滋治爾璽痔磁示而耳自蒔辞汐鹿式識鴫竺軸宍雫七叱執失嫉室悉湿漆疾質実蔀篠偲柴芝屡蕊縞舎写射捨赦斜煮社紗者謝車遮蛇邪借勺尺杓灼爵酌釈錫若寂弱惹主取守手朱殊狩珠種腫趣酒首儒受呪寿授樹綬需囚収周���".split("");for(a=0;a!=t[142].length;++a)if(t[142][a].charCodeAt(0)!==65533){r[t[142][a]]=36352+a;e[36352+a]=t[142][a]}t[143]="����������������������������������������������������������������宗就州修愁拾洲秀秋終繍習臭舟蒐衆襲讐蹴輯週酋酬集醜什住充十従戎柔汁渋獣縦重銃叔夙宿淑祝縮粛塾熟出術述俊峻春瞬竣舜駿准循旬楯殉淳�準潤盾純巡遵醇順処初所暑曙渚庶緒署書薯藷諸助叙女序徐恕鋤除傷償勝匠升召哨商唱嘗奨妾娼宵将小少尚庄床廠彰承抄招掌捷昇昌昭晶松梢樟樵沼消渉湘焼焦照症省硝礁祥称章笑粧紹肖菖蒋蕉衝裳訟証詔詳象賞醤鉦鍾鐘障鞘上丈丞乗冗剰城場壌嬢常情擾条杖浄状畳穣蒸譲醸錠嘱埴飾���".split("");for(a=0;a!=t[143].length;++a)if(t[143][a].charCodeAt(0)!==65533){r[t[143][a]]=36608+a;e[36608+a]=t[143][a]}t[144]="����������������������������������������������������������������拭植殖燭織職色触食蝕辱尻伸信侵唇娠寝審心慎振新晋森榛浸深申疹真神秦紳臣芯薪親診身辛進針震人仁刃塵壬尋甚尽腎訊迅陣靭笥諏須酢図厨�逗吹垂帥推水炊睡粋翠衰遂酔錐錘随瑞髄崇嵩数枢趨雛据杉椙菅頗雀裾澄摺寸世瀬畝是凄制勢姓征性成政整星晴棲栖正清牲生盛精聖声製西誠誓請逝醒青静斉税脆隻席惜戚斥昔析石積籍績脊責赤跡蹟碩切拙接摂折設窃節説雪絶舌蝉仙先千占宣専尖川戦扇撰栓栴泉浅洗染潜煎煽旋穿箭線���".split("");for(a=0;a!=t[144].length;++a)if(t[144][a].charCodeAt(0)!==65533){r[t[144][a]]=36864+a;e[36864+a]=t[144][a]}t[145]="����������������������������������������������������������������繊羨腺舛船薦詮賎践選遷銭銑閃鮮前善漸然全禅繕膳糎噌塑岨措曾曽楚狙疏疎礎祖租粗素組蘇訴阻遡鼠僧創双叢倉喪壮奏爽宋層匝惣想捜掃挿掻�操早曹巣槍槽漕燥争痩相窓糟総綜聡草荘葬蒼藻装走送遭鎗霜騒像増憎臓蔵贈造促側則即息捉束測足速俗属賊族続卒袖其揃存孫尊損村遜他多太汰詑唾堕妥惰打柁舵楕陀駄騨体堆対耐岱帯待怠態戴替泰滞胎腿苔袋貸退逮隊黛鯛代台大第醍題鷹滝瀧卓啄宅托択拓沢濯琢託鐸濁諾茸凧蛸只���".split("");for(a=0;a!=t[145].length;++a)if(t[145][a].charCodeAt(0)!==65533){r[t[145][a]]=37120+a;e[37120+a]=t[145][a]}t[146]="����������������������������������������������������������������叩但達辰奪脱巽竪辿棚谷狸鱈樽誰丹単嘆坦担探旦歎淡湛炭短端箪綻耽胆蛋誕鍛団壇弾断暖檀段男談値知地弛恥智池痴稚置致蜘遅馳築畜竹筑蓄�逐秩窒茶嫡着中仲宙忠抽昼柱注虫衷註酎鋳駐樗瀦猪苧著貯丁兆凋喋寵帖帳庁弔張彫徴懲挑暢朝潮牒町眺聴脹腸蝶調諜超跳銚長頂鳥勅捗直朕沈珍賃鎮陳津墜椎槌追鎚痛通塚栂掴槻佃漬柘辻蔦綴鍔椿潰坪壷嬬紬爪吊釣鶴亭低停偵剃貞呈堤定帝底庭廷弟悌抵挺提梯汀碇禎程締艇訂諦蹄逓���".split("");for(a=0;a!=t[146].length;++a)if(t[146][a].charCodeAt(0)!==65533){r[t[146][a]]=37376+a;e[37376+a]=t[146][a]}t[147]="����������������������������������������������������������������邸鄭釘鼎泥摘擢敵滴的笛適鏑溺哲徹撤轍迭鉄典填天展店添纏甜貼転顛点伝殿澱田電兎吐堵塗妬屠徒斗杜渡登菟賭途都鍍砥砺努度土奴怒倒党冬�凍刀唐塔塘套宕島嶋悼投搭東桃梼棟盗淘湯涛灯燈当痘祷等答筒糖統到董蕩藤討謄豆踏逃透鐙陶頭騰闘働動同堂導憧撞洞瞳童胴萄道銅峠鴇匿得徳涜特督禿篤毒独読栃橡凸突椴届鳶苫寅酉瀞噸屯惇敦沌豚遁頓呑曇鈍奈那内乍凪薙謎灘捺鍋楢馴縄畷南楠軟難汝二尼弐迩匂賑肉虹廿日乳入���".split("");for(a=0;a!=t[147].length;++a)if(t[147][a].charCodeAt(0)!==65533){r[t[147][a]]=37632+a;e[37632+a]=t[147][a]}t[148]="����������������������������������������������������������������如尿韮任妊忍認濡禰祢寧葱猫熱年念捻撚燃粘乃廼之埜嚢悩濃納能脳膿農覗蚤巴把播覇杷波派琶破婆罵芭馬俳廃拝排敗杯盃牌背肺輩配倍培媒梅�楳煤狽買売賠陪這蝿秤矧萩伯剥博拍柏泊白箔粕舶薄迫曝漠爆縛莫駁麦函箱硲箸肇筈櫨幡肌畑畠八鉢溌発醗髪伐罰抜筏閥鳩噺塙蛤隼伴判半反叛帆搬斑板氾汎版犯班畔繁般藩販範釆煩頒飯挽晩番盤磐蕃蛮匪卑否妃庇彼悲扉批披斐比泌疲皮碑秘緋罷肥被誹費避非飛樋簸備尾微枇毘琵眉美���".split("");for(a=0;a!=t[148].length;++a)if(t[148][a].charCodeAt(0)!==65533){r[t[148][a]]=37888+a;e[37888+a]=t[148][a]}t[149]="����������������������������������������������������������������鼻柊稗匹疋髭彦膝菱肘弼必畢筆逼桧姫媛紐百謬俵彪標氷漂瓢票表評豹廟描病秒苗錨鋲蒜蛭鰭品彬斌浜瀕貧賓頻敏瓶不付埠夫婦富冨布府怖扶敷�斧普浮父符腐膚芙譜負賦赴阜附侮撫武舞葡蕪部封楓風葺蕗伏副復幅服福腹複覆淵弗払沸仏物鮒分吻噴墳憤扮焚奮粉糞紛雰文聞丙併兵塀幣平弊柄並蔽閉陛米頁僻壁癖碧別瞥蔑箆偏変片篇編辺返遍便勉娩弁鞭保舗鋪圃捕歩甫補輔穂募墓慕戊暮母簿菩倣俸包呆報奉宝峰峯崩庖抱捧放方朋���".split("");for(a=0;a!=t[149].length;++a)if(t[149][a].charCodeAt(0)!==65533){r[t[149][a]]=38144+a;e[38144+a]=t[149][a]}t[150]="����������������������������������������������������������������法泡烹砲縫胞芳萌蓬蜂褒訪豊邦鋒飽鳳鵬乏亡傍剖坊妨帽忘忙房暴望某棒冒紡肪膨謀貌貿鉾防吠頬北僕卜墨撲朴牧睦穆釦勃没殆堀幌奔本翻凡盆�摩磨魔麻埋妹昧枚毎哩槙幕膜枕鮪柾鱒桝亦俣又抹末沫迄侭繭麿万慢満漫蔓味未魅巳箕岬密蜜湊蓑稔脈妙粍民眠務夢無牟矛霧鵡椋婿娘冥名命明盟迷銘鳴姪牝滅免棉綿緬面麺摸模茂妄孟毛猛盲網耗蒙儲木黙目杢勿餅尤戻籾貰問悶紋門匁也冶夜爺耶野弥矢厄役約薬訳躍靖柳薮鑓愉愈油癒���".split("");for(a=0;a!=t[150].length;++a)if(t[150][a].charCodeAt(0)!==65533){r[t[150][a]]=38400+a;e[38400+a]=t[150][a]}t[151]="����������������������������������������������������������������諭輸唯佑優勇友宥幽悠憂揖有柚湧涌猶猷由祐裕誘遊邑郵雄融夕予余与誉輿預傭幼妖容庸揚揺擁曜楊様洋溶熔用窯羊耀葉蓉要謡踊遥陽養慾抑欲�沃浴翌翼淀羅螺裸来莱頼雷洛絡落酪乱卵嵐欄濫藍蘭覧利吏履李梨理璃痢裏裡里離陸律率立葎掠略劉流溜琉留硫粒隆竜龍侶慮旅虜了亮僚両凌寮料梁涼猟療瞭稜糧良諒遼量陵領力緑倫厘林淋燐琳臨輪隣鱗麟瑠塁涙累類令伶例冷励嶺怜玲礼苓鈴隷零霊麗齢暦歴列劣烈裂廉恋憐漣煉簾練聯���".split("");for(a=0;a!=t[151].length;++a)if(t[151][a].charCodeAt(0)!==65533){r[t[151][a]]=38656+a;e[38656+a]=t[151][a]}t[152]="����������������������������������������������������������������蓮連錬呂魯櫓炉賂路露労婁廊弄朗楼榔浪漏牢狼篭老聾蝋郎六麓禄肋録論倭和話歪賄脇惑枠鷲亙亘鰐詫藁蕨椀湾碗腕��������������������������������������������弌丐丕个丱丶丼丿乂乖乘亂亅豫亊舒弍于亞亟亠亢亰亳亶从仍仄仆仂仗仞仭仟价伉佚估佛佝佗佇佶侈侏侘佻佩佰侑佯來侖儘俔俟俎俘俛俑俚俐俤俥倚倨倔倪倥倅伜俶倡倩倬俾俯們倆偃假會偕偐偈做偖偬偸傀傚傅傴傲���".split("");for(a=0;a!=t[152].length;++a)if(t[152][a].charCodeAt(0)!==65533){r[t[152][a]]=38912+a;e[38912+a]=t[152][a]}t[153]="����������������������������������������������������������������僉僊傳僂僖僞僥僭僣僮價僵儉儁儂儖儕儔儚儡儺儷儼儻儿兀兒兌兔兢竸兩兪兮冀冂囘册冉冏冑冓冕冖冤冦冢冩冪冫决冱冲冰况冽凅凉凛几處凩凭�凰凵凾刄刋刔刎刧刪刮刳刹剏剄剋剌剞剔剪剴剩剳剿剽劍劔劒剱劈劑辨辧劬劭劼劵勁勍勗勞勣勦飭勠勳勵勸勹匆匈甸匍匐匏匕匚匣匯匱匳匸區卆卅丗卉卍凖卞卩卮夘卻卷厂厖厠厦厥厮厰厶參簒雙叟曼燮叮叨叭叺吁吽呀听吭吼吮吶吩吝呎咏呵咎呟呱呷呰咒呻咀呶咄咐咆哇咢咸咥咬哄哈咨���".split("");for(a=0;a!=t[153].length;++a)if(t[153][a].charCodeAt(0)!==65533){r[t[153][a]]=39168+a;e[39168+a]=t[153][a]}t[154]="����������������������������������������������������������������咫哂咤咾咼哘哥哦唏唔哽哮哭哺哢唹啀啣啌售啜啅啖啗唸唳啝喙喀咯喊喟啻啾喘喞單啼喃喩喇喨嗚嗅嗟嗄嗜嗤嗔嘔嗷嘖嗾嗽嘛嗹噎噐營嘴嘶嘲嘸�噫噤嘯噬噪嚆嚀嚊嚠嚔嚏嚥嚮嚶嚴囂嚼囁囃囀囈囎囑囓囗囮囹圀囿圄圉圈國圍圓團圖嗇圜圦圷圸坎圻址坏坩埀垈坡坿垉垓垠垳垤垪垰埃埆埔埒埓堊埖埣堋堙堝塲堡塢塋塰毀塒堽塹墅墹墟墫墺壞墻墸墮壅壓壑壗壙壘壥壜壤壟壯壺壹壻壼壽夂夊夐夛梦夥夬夭夲夸夾竒奕奐奎奚奘奢奠奧奬奩���".split("");for(a=0;a!=t[154].length;++a)if(t[154][a].charCodeAt(0)!==65533){r[t[154][a]]=39424+a;e[39424+a]=t[154][a]}t[155]="����������������������������������������������������������������奸妁妝佞侫妣妲姆姨姜妍姙姚娥娟娑娜娉娚婀婬婉娵娶婢婪媚媼媾嫋嫂媽嫣嫗嫦嫩嫖嫺嫻嬌嬋嬖嬲嫐嬪嬶嬾孃孅孀孑孕孚孛孥孩孰孳孵學斈孺宀�它宦宸寃寇寉寔寐寤實寢寞寥寫寰寶寳尅將專對尓尠尢尨尸尹屁屆屎屓屐屏孱屬屮乢屶屹岌岑岔妛岫岻岶岼岷峅岾峇峙峩峽峺峭嶌峪崋崕崗嵜崟崛崑崔崢崚崙崘嵌嵒嵎嵋嵬嵳嵶嶇嶄嶂嶢嶝嶬嶮嶽嶐嶷嶼巉巍巓巒巖巛巫已巵帋帚帙帑帛帶帷幄幃幀幎幗幔幟幢幤幇幵并幺麼广庠廁廂廈廐廏���".split("");for(a=0;a!=t[155].length;++a)if(t[155][a].charCodeAt(0)!==65533){r[t[155][a]]=39680+a;e[39680+a]=t[155][a]}t[156]="����������������������������������������������������������������廖廣廝廚廛廢廡廨廩廬廱廳廰廴廸廾弃弉彝彜弋弑弖弩弭弸彁彈彌彎弯彑彖彗彙彡彭彳彷徃徂彿徊很徑徇從徙徘徠徨徭徼忖忻忤忸忱忝悳忿怡恠�怙怐怩怎怱怛怕怫怦怏怺恚恁恪恷恟恊恆恍恣恃恤恂恬恫恙悁悍惧悃悚悄悛悖悗悒悧悋惡悸惠惓悴忰悽惆悵惘慍愕愆惶惷愀惴惺愃愡惻惱愍愎慇愾愨愧慊愿愼愬愴愽慂慄慳慷慘慙慚慫慴慯慥慱慟慝慓慵憙憖憇憬憔憚憊憑憫憮懌懊應懷懈懃懆憺懋罹懍懦懣懶懺懴懿懽懼懾戀戈戉戍戌戔戛���".split("");for(a=0;a!=t[156].length;++a)if(t[156][a].charCodeAt(0)!==65533){r[t[156][a]]=39936+a;e[39936+a]=t[156][a]}t[157]="����������������������������������������������������������������戞戡截戮戰戲戳扁扎扞扣扛扠扨扼抂抉找抒抓抖拔抃抔拗拑抻拏拿拆擔拈拜拌拊拂拇抛拉挌拮拱挧挂挈拯拵捐挾捍搜捏掖掎掀掫捶掣掏掉掟掵捫�捩掾揩揀揆揣揉插揶揄搖搴搆搓搦搶攝搗搨搏摧摯摶摎攪撕撓撥撩撈撼據擒擅擇撻擘擂擱擧舉擠擡抬擣擯攬擶擴擲擺攀擽攘攜攅攤攣攫攴攵攷收攸畋效敖敕敍敘敞敝敲數斂斃變斛斟斫斷旃旆旁旄旌旒旛旙无旡旱杲昊昃旻杳昵昶昴昜晏晄晉晁晞晝晤晧晨晟晢晰暃暈暎暉暄暘暝曁暹曉暾暼���".split("");for(a=0;a!=t[157].length;++a)if(t[157][a].charCodeAt(0)!==65533){r[t[157][a]]=40192+a;e[40192+a]=t[157][a]}t[158]="����������������������������������������������������������������曄暸曖曚曠昿曦曩曰曵曷朏朖朞朦朧霸朮朿朶杁朸朷杆杞杠杙杣杤枉杰枩杼杪枌枋枦枡枅枷柯枴柬枳柩枸柤柞柝柢柮枹柎柆柧檜栞框栩桀桍栲桎�梳栫桙档桷桿梟梏梭梔條梛梃檮梹桴梵梠梺椏梍桾椁棊椈棘椢椦棡椌棍棔棧棕椶椒椄棗棣椥棹棠棯椨椪椚椣椡棆楹楷楜楸楫楔楾楮椹楴椽楙椰楡楞楝榁楪榲榮槐榿槁槓榾槎寨槊槝榻槃榧樮榑榠榜榕榴槞槨樂樛槿權槹槲槧樅榱樞槭樔槫樊樒櫁樣樓橄樌橲樶橸橇橢橙橦橈樸樢檐檍檠檄檢檣���".split("");for(a=0;a!=t[158].length;++a)if(t[158][a].charCodeAt(0)!==65533){r[t[158][a]]=40448+a;e[40448+a]=t[158][a]}t[159]="����������������������������������������������������������������檗蘗檻櫃櫂檸檳檬櫞櫑櫟檪櫚櫪櫻欅蘖櫺欒欖鬱欟欸欷盜欹飮歇歃歉歐歙歔歛歟歡歸歹歿殀殄殃殍殘殕殞殤殪殫殯殲殱殳殷殼毆毋毓毟毬毫毳毯�麾氈氓气氛氤氣汞汕汢汪沂沍沚沁沛汾汨汳沒沐泄泱泓沽泗泅泝沮沱沾沺泛泯泙泪洟衍洶洫洽洸洙洵洳洒洌浣涓浤浚浹浙涎涕濤涅淹渕渊涵淇淦涸淆淬淞淌淨淒淅淺淙淤淕淪淮渭湮渮渙湲湟渾渣湫渫湶湍渟湃渺湎渤滿渝游溂溪溘滉溷滓溽溯滄溲滔滕溏溥滂溟潁漑灌滬滸滾漿滲漱滯漲滌���".split("");for(a=0;a!=t[159].length;++a)if(t[159][a].charCodeAt(0)!==65533){r[t[159][a]]=40704+a;e[40704+a]=t[159][a]}t[224]="����������������������������������������������������������������漾漓滷澆潺潸澁澀潯潛濳潭澂潼潘澎澑濂潦澳澣澡澤澹濆澪濟濕濬濔濘濱濮濛瀉瀋濺瀑瀁瀏濾瀛瀚潴瀝瀘瀟瀰瀾瀲灑灣炙炒炯烱炬炸炳炮烟烋烝�烙焉烽焜焙煥煕熈煦煢煌煖煬熏燻熄熕熨熬燗熹熾燒燉燔燎燠燬燧燵燼燹燿爍爐爛爨爭爬爰爲爻爼爿牀牆牋牘牴牾犂犁犇犒犖犢犧犹犲狃狆狄狎狒狢狠狡狹狷倏猗猊猜猖猝猴猯猩猥猾獎獏默獗獪獨獰獸獵獻獺珈玳珎玻珀珥珮珞璢琅瑯琥珸琲琺瑕琿瑟瑙瑁瑜瑩瑰瑣瑪瑶瑾璋璞璧瓊瓏瓔珱���".split("");for(a=0;a!=t[224].length;++a)if(t[224][a].charCodeAt(0)!==65533){r[t[224][a]]=57344+a;e[57344+a]=t[224][a]}t[225]="����������������������������������������������������������������瓠瓣瓧瓩瓮瓲瓰瓱瓸瓷甄甃甅甌甎甍甕甓甞甦甬甼畄畍畊畉畛畆畚畩畤畧畫畭畸當疆疇畴疊疉疂疔疚疝疥疣痂疳痃疵疽疸疼疱痍痊痒痙痣痞痾痿�痼瘁痰痺痲痳瘋瘍瘉瘟瘧瘠瘡瘢瘤瘴瘰瘻癇癈癆癜癘癡癢癨癩癪癧癬癰癲癶癸發皀皃皈皋皎皖皓皙皚皰皴皸皹皺盂盍盖盒盞盡盥盧盪蘯盻眈眇眄眩眤眞眥眦眛眷眸睇睚睨睫睛睥睿睾睹瞎瞋瞑瞠瞞瞰瞶瞹瞿瞼瞽瞻矇矍矗矚矜矣矮矼砌砒礦砠礪硅碎硴碆硼碚碌碣碵碪碯磑磆磋磔碾碼磅磊磬���".split("");for(a=0;a!=t[225].length;++a)if(t[225][a].charCodeAt(0)!==65533){r[t[225][a]]=57600+a;e[57600+a]=t[225][a]}t[226]="����������������������������������������������������������������磧磚磽磴礇礒礑礙礬礫祀祠祗祟祚祕祓祺祿禊禝禧齋禪禮禳禹禺秉秕秧秬秡秣稈稍稘稙稠稟禀稱稻稾稷穃穗穉穡穢穩龝穰穹穽窈窗窕窘窖窩竈窰�窶竅竄窿邃竇竊竍竏竕竓站竚竝竡竢竦竭竰笂笏笊笆笳笘笙笞笵笨笶筐筺笄筍笋筌筅筵筥筴筧筰筱筬筮箝箘箟箍箜箚箋箒箏筝箙篋篁篌篏箴篆篝篩簑簔篦篥籠簀簇簓篳篷簗簍篶簣簧簪簟簷簫簽籌籃籔籏籀籐籘籟籤籖籥籬籵粃粐粤粭粢粫粡粨粳粲粱粮粹粽糀糅糂糘糒糜糢鬻糯糲糴糶糺紆���".split("");for(a=0;a!=t[226].length;++a)if(t[226][a].charCodeAt(0)!==65533){r[t[226][a]]=57856+a;e[57856+a]=t[226][a]}t[227]="����������������������������������������������������������������紂紜紕紊絅絋紮紲紿紵絆絳絖絎絲絨絮絏絣經綉絛綏絽綛綺綮綣綵緇綽綫總綢綯緜綸綟綰緘緝緤緞緻緲緡縅縊縣縡縒縱縟縉縋縢繆繦縻縵縹繃縷�縲縺繧繝繖繞繙繚繹繪繩繼繻纃緕繽辮繿纈纉續纒纐纓纔纖纎纛纜缸缺罅罌罍罎罐网罕罔罘罟罠罨罩罧罸羂羆羃羈羇羌羔羞羝羚羣羯羲羹羮羶羸譱翅翆翊翕翔翡翦翩翳翹飜耆耄耋耒耘耙耜耡耨耿耻聊聆聒聘聚聟聢聨聳聲聰聶聹聽聿肄肆肅肛肓肚肭冐肬胛胥胙胝胄胚胖脉胯胱脛脩脣脯腋���".split("");for(a=0;a!=t[227].length;++a)if(t[227][a].charCodeAt(0)!==65533){r[t[227][a]]=58112+a;e[58112+a]=t[227][a]}t[228]="����������������������������������������������������������������隋腆脾腓腑胼腱腮腥腦腴膃膈膊膀膂膠膕膤膣腟膓膩膰膵膾膸膽臀臂膺臉臍臑臙臘臈臚臟臠臧臺臻臾舁舂舅與舊舍舐舖舩舫舸舳艀艙艘艝艚艟艤�艢艨艪艫舮艱艷艸艾芍芒芫芟芻芬苡苣苟苒苴苳苺莓范苻苹苞茆苜茉苙茵茴茖茲茱荀茹荐荅茯茫茗茘莅莚莪莟莢莖茣莎莇莊荼莵荳荵莠莉莨菴萓菫菎菽萃菘萋菁菷萇菠菲萍萢萠莽萸蔆菻葭萪萼蕚蒄葷葫蒭葮蒂葩葆萬葯葹萵蓊葢蒹蒿蒟蓙蓍蒻蓚蓐蓁蓆蓖蒡蔡蓿蓴蔗蔘蔬蔟蔕蔔蓼蕀蕣蕘蕈���".split("");for(a=0;a!=t[228].length;++a)if(t[228][a].charCodeAt(0)!==65533){r[t[228][a]]=58368+a;e[58368+a]=t[228][a]}t[229]="����������������������������������������������������������������蕁蘂蕋蕕薀薤薈薑薊薨蕭薔薛藪薇薜蕷蕾薐藉薺藏薹藐藕藝藥藜藹蘊蘓蘋藾藺蘆蘢蘚蘰蘿虍乕虔號虧虱蚓蚣蚩蚪蚋蚌蚶蚯蛄蛆蚰蛉蠣蚫蛔蛞蛩蛬�蛟蛛蛯蜒蜆蜈蜀蜃蛻蜑蜉蜍蛹蜊蜴蜿蜷蜻蜥蜩蜚蝠蝟蝸蝌蝎蝴蝗蝨蝮蝙蝓蝣蝪蠅螢螟螂螯蟋螽蟀蟐雖螫蟄螳蟇蟆螻蟯蟲蟠蠏蠍蟾蟶蟷蠎蟒蠑蠖蠕蠢蠡蠱蠶蠹蠧蠻衄衂衒衙衞衢衫袁衾袞衵衽袵衲袂袗袒袮袙袢袍袤袰袿袱裃裄裔裘裙裝裹褂裼裴裨裲褄褌褊褓襃褞褥褪褫襁襄褻褶褸襌褝襠襞���".split("");for(a=0;a!=t[229].length;++a)if(t[229][a].charCodeAt(0)!==65533){r[t[229][a]]=58624+a;e[58624+a]=t[229][a]}t[230]="����������������������������������������������������������������襦襤襭襪襯襴襷襾覃覈覊覓覘覡覩覦覬覯覲覺覽覿觀觚觜觝觧觴觸訃訖訐訌訛訝訥訶詁詛詒詆詈詼詭詬詢誅誂誄誨誡誑誥誦誚誣諄諍諂諚諫諳諧�諤諱謔諠諢諷諞諛謌謇謚諡謖謐謗謠謳鞫謦謫謾謨譁譌譏譎證譖譛譚譫譟譬譯譴譽讀讌讎讒讓讖讙讚谺豁谿豈豌豎豐豕豢豬豸豺貂貉貅貊貍貎貔豼貘戝貭貪貽貲貳貮貶賈賁賤賣賚賽賺賻贄贅贊贇贏贍贐齎贓賍贔贖赧赭赱赳趁趙跂趾趺跏跚跖跌跛跋跪跫跟跣跼踈踉跿踝踞踐踟蹂踵踰踴蹊���".split("");for(a=0;a!=t[230].length;++a)if(t[230][a].charCodeAt(0)!==65533){r[t[230][a]]=58880+a;e[58880+a]=t[230][a]}t[231]="����������������������������������������������������������������蹇蹉蹌蹐蹈蹙蹤蹠踪蹣蹕蹶蹲蹼躁躇躅躄躋躊躓躑躔躙躪躡躬躰軆躱躾軅軈軋軛軣軼軻軫軾輊輅輕輒輙輓輜輟輛輌輦輳輻輹轅轂輾轌轉轆轎轗轜�轢轣轤辜辟辣辭辯辷迚迥迢迪迯邇迴逅迹迺逑逕逡逍逞逖逋逧逶逵逹迸遏遐遑遒逎遉逾遖遘遞遨遯遶隨遲邂遽邁邀邊邉邏邨邯邱邵郢郤扈郛鄂鄒鄙鄲鄰酊酖酘酣酥酩酳酲醋醉醂醢醫醯醪醵醴醺釀釁釉釋釐釖釟釡釛釼釵釶鈞釿鈔鈬鈕鈑鉞鉗鉅鉉鉤鉈銕鈿鉋鉐銜銖銓銛鉚鋏銹銷鋩錏鋺鍄錮���".split("");for(a=0;a!=t[231].length;++a)if(t[231][a].charCodeAt(0)!==65533){r[t[231][a]]=59136+a;e[59136+a]=t[231][a]}t[232]="����������������������������������������������������������������錙錢錚錣錺錵錻鍜鍠鍼鍮鍖鎰鎬鎭鎔鎹鏖鏗鏨鏥鏘鏃鏝鏐鏈鏤鐚鐔鐓鐃鐇鐐鐶鐫鐵鐡鐺鑁鑒鑄鑛鑠鑢鑞鑪鈩鑰鑵鑷鑽鑚鑼鑾钁鑿閂閇閊閔閖閘閙�閠閨閧閭閼閻閹閾闊濶闃闍闌闕闔闖關闡闥闢阡阨阮阯陂陌陏陋陷陜陞陝陟陦陲陬隍隘隕隗險隧隱隲隰隴隶隸隹雎雋雉雍襍雜霍雕雹霄霆霈霓霎霑霏霖霙霤霪霰霹霽霾靄靆靈靂靉靜靠靤靦靨勒靫靱靹鞅靼鞁靺鞆鞋鞏鞐鞜鞨鞦鞣鞳鞴韃韆韈韋韜韭齏韲竟韶韵頏頌頸頤頡頷頽顆顏顋顫顯顰���".split("");for(a=0;a!=t[232].length;++a)if(t[232][a].charCodeAt(0)!==65533){r[t[232][a]]=59392+a;e[59392+a]=t[232][a]}t[233]="����������������������������������������������������������������顱顴顳颪颯颱颶飄飃飆飩飫餃餉餒餔餘餡餝餞餤餠餬餮餽餾饂饉饅饐饋饑饒饌饕馗馘馥馭馮馼駟駛駝駘駑駭駮駱駲駻駸騁騏騅駢騙騫騷驅驂驀驃�騾驕驍驛驗驟驢驥驤驩驫驪骭骰骼髀髏髑髓體髞髟髢髣髦髯髫髮髴髱髷髻鬆鬘鬚鬟鬢鬣鬥鬧鬨鬩鬪鬮鬯鬲魄魃魏魍魎魑魘魴鮓鮃鮑鮖鮗鮟鮠鮨鮴鯀鯊鮹鯆鯏鯑鯒鯣鯢鯤鯔鯡鰺鯲鯱鯰鰕鰔鰉鰓鰌鰆鰈鰒鰊鰄鰮鰛鰥鰤鰡鰰鱇鰲鱆鰾鱚鱠鱧鱶鱸鳧鳬鳰鴉鴈鳫鴃鴆鴪鴦鶯鴣鴟鵄鴕鴒鵁鴿鴾鵆鵈���".split("");for(a=0;a!=t[233].length;++a)if(t[233][a].charCodeAt(0)!==65533){r[t[233][a]]=59648+a;e[59648+a]=t[233][a]}t[234]="����������������������������������������������������������������鵝鵞鵤鵑鵐鵙鵲鶉鶇鶫鵯鵺鶚鶤鶩鶲鷄鷁鶻鶸鶺鷆鷏鷂鷙鷓鷸鷦鷭鷯鷽鸚鸛鸞鹵鹹鹽麁麈麋麌麒麕麑麝麥麩麸麪麭靡黌黎黏黐黔黜點黝黠黥黨黯�黴黶黷黹黻黼黽鼇鼈皷鼕鼡鼬鼾齊齒齔齣齟齠齡齦齧齬齪齷齲齶龕龜龠堯槇遙瑤凜熙�������������������������������������������������������������������������������������������".split("");for(a=0;a!=t[234].length;++a)if(t[234][a].charCodeAt(0)!==65533){r[t[234][a]]=59904+a;e[59904+a]=t[234][a]}t[237]="����������������������������������������������������������������纊褜鍈銈蓜俉炻昱棈鋹曻彅丨仡仼伀伃伹佖侒侊侚侔俍偀倢俿倞偆偰偂傔僴僘兊兤冝冾凬刕劜劦勀勛匀匇匤卲厓厲叝﨎咜咊咩哿喆坙坥垬埈埇﨏�塚增墲夋奓奛奝奣妤妺孖寀甯寘寬尞岦岺峵崧嵓﨑嵂嵭嶸嶹巐弡弴彧德忞恝悅悊惞惕愠惲愑愷愰憘戓抦揵摠撝擎敎昀昕昻昉昮昞昤晥晗晙晴晳暙暠暲暿曺朎朗杦枻桒柀栁桄棏﨓楨﨔榘槢樰橫橆橳橾櫢櫤毖氿汜沆汯泚洄涇浯涖涬淏淸淲淼渹湜渧渼溿澈澵濵瀅瀇瀨炅炫焏焄煜煆煇凞燁燾犱���".split("");for(a=0;a!=t[237].length;++a)if(t[237][a].charCodeAt(0)!==65533){r[t[237][a]]=60672+a;e[60672+a]=t[237][a]}t[238]="����������������������������������������������������������������犾猤猪獷玽珉珖珣珒琇珵琦琪琩琮瑢璉璟甁畯皂皜皞皛皦益睆劯砡硎硤硺礰礼神祥禔福禛竑竧靖竫箞精絈絜綷綠緖繒罇羡羽茁荢荿菇菶葈蒴蕓蕙�蕫﨟薰蘒﨡蠇裵訒訷詹誧誾諟諸諶譓譿賰賴贒赶﨣軏﨤逸遧郞都鄕鄧釚釗釞釭釮釤釥鈆鈐鈊鈺鉀鈼鉎鉙鉑鈹鉧銧鉷鉸鋧鋗鋙鋐﨧鋕鋠鋓錥錡鋻﨨錞鋿錝錂鍰鍗鎤鏆鏞鏸鐱鑅鑈閒隆﨩隝隯霳霻靃靍靏靑靕顗顥飯飼餧館馞驎髙髜魵魲鮏鮱鮻鰀鵰鵫鶴鸙黑��ⅰⅱⅲⅳⅴⅵⅶⅷⅸⅹ￢￤＇＂���".split("");for(a=0;a!=t[238].length;++a)if(t[238][a].charCodeAt(0)!==65533){r[t[238][a]]=60928+a;e[60928+a]=t[238][a]}t[250]="����������������������������������������������������������������ⅰⅱⅲⅳⅴⅵⅶⅷⅸⅹⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ￢￤＇＂㈱№℡∵纊褜鍈銈蓜俉炻昱棈鋹曻彅丨仡仼伀伃伹佖侒侊侚侔俍偀倢俿倞偆偰偂傔僴僘兊�兤冝冾凬刕劜劦勀勛匀匇匤卲厓厲叝﨎咜咊咩哿喆坙坥垬埈埇﨏塚增墲夋奓奛奝奣妤妺孖寀甯寘寬尞岦岺峵崧嵓﨑嵂嵭嶸嶹巐弡弴彧德忞恝悅悊惞惕愠惲愑愷愰憘戓抦揵摠撝擎敎昀昕昻昉昮昞昤晥晗晙晴晳暙暠暲暿曺朎朗杦枻桒柀栁桄棏﨓楨﨔榘槢樰橫橆橳橾櫢櫤毖氿汜沆汯泚洄涇浯���".split("");for(a=0;a!=t[250].length;++a)if(t[250][a].charCodeAt(0)!==65533){r[t[250][a]]=64e3+a;e[64e3+a]=t[250][a]}t[251]="����������������������������������������������������������������涖涬淏淸淲淼渹湜渧渼溿澈澵濵瀅瀇瀨炅炫焏焄煜煆煇凞燁燾犱犾猤猪獷玽珉珖珣珒琇珵琦琪琩琮瑢璉璟甁畯皂皜皞皛皦益睆劯砡硎硤硺礰礼神�祥禔福禛竑竧靖竫箞精絈絜綷綠緖繒罇羡羽茁荢荿菇菶葈蒴蕓蕙蕫﨟薰蘒﨡蠇裵訒訷詹誧誾諟諸諶譓譿賰賴贒赶﨣軏﨤逸遧郞都鄕鄧釚釗釞釭釮釤釥鈆鈐鈊鈺鉀鈼鉎鉙鉑鈹鉧銧鉷鉸鋧鋗鋙鋐﨧鋕鋠鋓錥錡鋻﨨錞鋿錝錂鍰鍗鎤鏆鏞鏸鐱鑅鑈閒隆﨩隝隯霳霻靃靍靏靑靕顗顥飯飼餧館馞驎髙���".split("");for(a=0;a!=t[251].length;++a)if(t[251][a].charCodeAt(0)!==65533){r[t[251][a]]=64256+a;e[64256+a]=t[251][a]}t[252]="����������������������������������������������������������������髜魵魲鮏鮱鮻鰀鵰鵫鶴鸙黑������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������".split("");for(a=0;a!=t[252].length;++a)if(t[252][a].charCodeAt(0)!==65533){r[t[252][a]]=64512+a;e[64512+a]=t[252][a]}return{enc:r,dec:e}}();cptable[936]=function(){var e=[],r={},t=[],a;t[0]="\0\b\t\n\x0B\f\r !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~€�������������������������������������������������������������������������������������������������������������������������������".split("");for(a=0;a!=t[0].length;++a)if(t[0][a].charCodeAt(0)!==65533){r[t[0][a]]=0+a;e[0+a]=t[0][a]}t[129]="����������������������������������������������������������������丂丄丅丆丏丒丗丟丠両丣並丩丮丯丱丳丵丷丼乀乁乂乄乆乊乑乕乗乚乛乢乣乤乥乧乨乪乫乬乭乮乯乲乴乵乶乷乸乹乺乻乼乽乿亀亁亂亃亄亅亇亊�亐亖亗亙亜亝亞亣亪亯亰亱亴亶亷亸亹亼亽亾仈仌仏仐仒仚仛仜仠仢仦仧仩仭仮仯仱仴仸仹仺仼仾伀伂伃伄伅伆伇伈伋伌伒伓伔伕伖伜伝伡伣伨伩伬伭伮伱伳伵伷伹伻伾伿佀佁佂佄佅佇佈佉佊佋佌佒佔佖佡佢佦佨佪佫佭佮佱佲併佷佸佹佺佽侀侁侂侅來侇侊侌侎侐侒侓侕侖侘侙侚侜侞侟価侢�".split("");for(a=0;a!=t[129].length;++a)if(t[129][a].charCodeAt(0)!==65533){r[t[129][a]]=33024+a;e[33024+a]=t[129][a]}t[130]="����������������������������������������������������������������侤侫侭侰侱侲侳侴侶侷侸侹侺侻侼侽侾俀俁係俆俇俈俉俋俌俍俒俓俔俕俖俙俛俠俢俤俥俧俫俬俰俲俴俵俶俷俹俻俼俽俿倀倁倂倃倄倅倆倇倈倉倊�個倎倐們倓倕倖倗倛倝倞倠倢倣値倧倫倯倰倱倲倳倴倵倶倷倸倹倻倽倿偀偁偂偄偅偆偉偊偋偍偐偑偒偓偔偖偗偘偙偛偝偞偟偠偡偢偣偤偦偧偨偩偪偫偭偮偯偰偱偲偳側偵偸偹偺偼偽傁傂傃傄傆傇傉傊傋傌傎傏傐傑傒傓傔傕傖傗傘備傚傛傜傝傞傟傠傡傢傤傦傪傫傭傮傯傰傱傳傴債傶傷傸傹傼�".split("");for(a=0;a!=t[130].length;++a)if(t[130][a].charCodeAt(0)!==65533){r[t[130][a]]=33280+a;e[33280+a]=t[130][a]}t[131]="����������������������������������������������������������������傽傾傿僀僁僂僃僄僅僆僇僈僉僊僋僌働僎僐僑僒僓僔僕僗僘僙僛僜僝僞僟僠僡僢僣僤僥僨僩僪僫僯僰僱僲僴僶僷僸價僺僼僽僾僿儀儁儂儃億儅儈�儉儊儌儍儎儏儐儑儓儔儕儖儗儘儙儚儛儜儝儞償儠儢儣儤儥儦儧儨儩優儫儬儭儮儯儰儱儲儳儴儵儶儷儸儹儺儻儼儽儾兂兇兊兌兎兏児兒兓兗兘兙兛兝兞兟兠兡兣兤兦內兩兪兯兲兺兾兿冃冄円冇冊冋冎冏冐冑冓冔冘冚冝冞冟冡冣冦冧冨冩冪冭冮冴冸冹冺冾冿凁凂凃凅凈凊凍凎凐凒凓凔凕凖凗�".split("");for(a=0;a!=t[131].length;++a)if(t[131][a].charCodeAt(0)!==65533){r[t[131][a]]=33536+a;e[33536+a]=t[131][a]}t[132]="����������������������������������������������������������������凘凙凚凜凞凟凢凣凥処凧凨凩凪凬凮凱凲凴凷凾刄刅刉刋刌刏刐刓刔刕刜刞刟刡刢刣別刦刧刪刬刯刱刲刴刵刼刾剄剅剆則剈剉剋剎剏剒剓剕剗剘�剙剚剛剝剟剠剢剣剤剦剨剫剬剭剮剰剱剳剴創剶剷剸剹剺剻剼剾劀劃劄劅劆劇劉劊劋劌劍劎劏劑劒劔劕劖劗劘劙劚劜劤劥劦劧劮劯劰労劵劶劷劸効劺劻劼劽勀勁勂勄勅勆勈勊勌勍勎勏勑勓勔動勗務勚勛勜勝勞勠勡勢勣勥勦勧勨勩勪勫勬勭勮勯勱勲勳勴勵勶勷勸勻勼勽匁匂匃匄匇匉匊匋匌匎�".split("");for(a=0;a!=t[132].length;++a)if(t[132][a].charCodeAt(0)!==65533){r[t[132][a]]=33792+a;e[33792+a]=t[132][a]}t[133]="����������������������������������������������������������������匑匒匓匔匘匛匜匞匟匢匤匥匧匨匩匫匬匭匯匰匱匲匳匴匵匶匷匸匼匽區卂卄卆卋卌卍卐協単卙卛卝卥卨卪卬卭卲卶卹卻卼卽卾厀厁厃厇厈厊厎厏�厐厑厒厓厔厖厗厙厛厜厞厠厡厤厧厪厫厬厭厯厰厱厲厳厴厵厷厸厹厺厼厽厾叀參叄叅叆叇収叏叐叒叓叕叚叜叝叞叡叢叧叴叺叾叿吀吂吅吇吋吔吘吙吚吜吢吤吥吪吰吳吶吷吺吽吿呁呂呄呅呇呉呌呍呎呏呑呚呝呞呟呠呡呣呥呧呩呪呫呬呭呮呯呰呴呹呺呾呿咁咃咅咇咈咉咊咍咑咓咗咘咜咞咟咠咡�".split("");for(a=0;a!=t[133].length;++a)if(t[133][a].charCodeAt(0)!==65533){r[t[133][a]]=34048+a;e[34048+a]=t[133][a]}t[134]="����������������������������������������������������������������咢咥咮咰咲咵咶咷咹咺咼咾哃哅哊哋哖哘哛哠員哢哣哤哫哬哯哰哱哴哵哶哷哸哹哻哾唀唂唃唄唅唈唊唋唌唍唎唒唓唕唖唗唘唙唚唜唝唞唟唡唥唦�唨唩唫唭唲唴唵唶唸唹唺唻唽啀啂啅啇啈啋啌啍啎問啑啒啓啔啗啘啙啚啛啝啞啟啠啢啣啨啩啫啯啰啱啲啳啴啹啺啽啿喅喆喌喍喎喐喒喓喕喖喗喚喛喞喠喡喢喣喤喥喦喨喩喪喫喬喭單喯喰喲喴営喸喺喼喿嗀嗁嗂嗃嗆嗇嗈嗊嗋嗎嗏嗐嗕嗗嗘嗙嗚嗛嗞嗠嗢嗧嗩嗭嗮嗰嗱嗴嗶嗸嗹嗺嗻嗼嗿嘂嘃嘄嘅�".split("");for(a=0;a!=t[134].length;++a)if(t[134][a].charCodeAt(0)!==65533){r[t[134][a]]=34304+a;e[34304+a]=t[134][a]}t[135]="����������������������������������������������������������������嘆嘇嘊嘋嘍嘐嘑嘒嘓嘔嘕嘖嘗嘙嘚嘜嘝嘠嘡嘢嘥嘦嘨嘩嘪嘫嘮嘯嘰嘳嘵嘷嘸嘺嘼嘽嘾噀噁噂噃噄噅噆噇噈噉噊噋噏噐噑噒噓噕噖噚噛噝噞噟噠噡�噣噥噦噧噭噮噯噰噲噳噴噵噷噸噹噺噽噾噿嚀嚁嚂嚃嚄嚇嚈嚉嚊嚋嚌嚍嚐嚑嚒嚔嚕嚖嚗嚘嚙嚚嚛嚜嚝嚞嚟嚠嚡嚢嚤嚥嚦嚧嚨嚩嚪嚫嚬嚭嚮嚰嚱嚲嚳嚴嚵嚶嚸嚹嚺嚻嚽嚾嚿囀囁囂囃囄囅囆囇囈囉囋囌囍囎囏囐囑囒囓囕囖囘囙囜団囥囦囧囨囩囪囬囮囯囲図囶囷囸囻囼圀圁圂圅圇國圌圍圎圏圐圑�".split("");for(a=0;a!=t[135].length;++a)if(t[135][a].charCodeAt(0)!==65533){r[t[135][a]]=34560+a;e[34560+a]=t[135][a]}t[136]="����������������������������������������������������������������園圓圔圕圖圗團圙圚圛圝圞圠圡圢圤圥圦圧圫圱圲圴圵圶圷圸圼圽圿坁坃坄坅坆坈坉坋坒坓坔坕坖坘坙坢坣坥坧坬坮坰坱坲坴坵坸坹坺坽坾坿垀�垁垇垈垉垊垍垎垏垐垑垔垕垖垗垘垙垚垜垝垞垟垥垨垪垬垯垰垱垳垵垶垷垹垺垻垼垽垾垿埀埁埄埅埆埇埈埉埊埌埍埐埑埓埖埗埛埜埞埡埢埣埥埦埧埨埩埪埫埬埮埰埱埲埳埵埶執埻埼埾埿堁堃堄堅堈堉堊堌堎堏堐堒堓堔堖堗堘堚堛堜堝堟堢堣堥堦堧堨堩堫堬堭堮堯報堲堳場堶堷堸堹堺堻堼堽�".split("");for(a=0;a!=t[136].length;++a)if(t[136][a].charCodeAt(0)!==65533){r[t[136][a]]=34816+a;e[34816+a]=t[136][a]}t[137]="����������������������������������������������������������������堾堿塀塁塂塃塅塆塇塈塉塊塋塎塏塐塒塓塕塖塗塙塚塛塜塝塟塠塡塢塣塤塦塧塨塩塪塭塮塯塰塱塲塳塴塵塶塷塸塹塺塻塼塽塿墂墄墆墇墈墊墋墌�墍墎墏墐墑墔墕墖増墘墛墜墝墠墡墢墣墤墥墦墧墪墫墬墭墮墯墰墱墲墳墴墵墶墷墸墹墺墻墽墾墿壀壂壃壄壆壇壈壉壊壋壌壍壎壏壐壒壓壔壖壗壘壙壚壛壜壝壞壟壠壡壢壣壥壦壧壨壩壪壭壯壱売壴壵壷壸壺壻壼壽壾壿夀夁夃夅夆夈変夊夋夌夎夐夑夒夓夗夘夛夝夞夠夡夢夣夦夨夬夰夲夳夵夶夻�".split("");for(a=0;a!=t[137].length;++a)if(t[137][a].charCodeAt(0)!==65533){r[t[137][a]]=35072+a;e[35072+a]=t[137][a]}t[138]="����������������������������������������������������������������夽夾夿奀奃奅奆奊奌奍奐奒奓奙奛奜奝奞奟奡奣奤奦奧奨奩奪奫奬奭奮奯奰奱奲奵奷奺奻奼奾奿妀妅妉妋妌妎妏妐妑妔妕妘妚妛妜妝妟妠妡妢妦�妧妬妭妰妱妳妴妵妶妷妸妺妼妽妿姀姁姂姃姄姅姇姈姉姌姍姎姏姕姖姙姛姞姟姠姡姢姤姦姧姩姪姫姭姮姯姰姱姲姳姴姵姶姷姸姺姼姽姾娀娂娊娋娍娎娏娐娒娔娕娖娗娙娚娛娝娞娡娢娤娦娧娨娪娫娬娭娮娯娰娳娵娷娸娹娺娻娽娾娿婁婂婃婄婅婇婈婋婌婍婎婏婐婑婒婓婔婖婗婘婙婛婜婝婞婟婠�".split("");for(a=0;a!=t[138].length;++a)if(t[138][a].charCodeAt(0)!==65533){r[t[138][a]]=35328+a;e[35328+a]=t[138][a]}t[139]="����������������������������������������������������������������婡婣婤婥婦婨婩婫婬婭婮婯婰婱婲婳婸婹婻婼婽婾媀媁媂媃媄媅媆媇媈媉媊媋媌媍媎媏媐媑媓媔媕媖媗媘媙媜媝媞媟媠媡媢媣媤媥媦媧媨媩媫媬�媭媮媯媰媱媴媶媷媹媺媻媼媽媿嫀嫃嫄嫅嫆嫇嫈嫊嫋嫍嫎嫏嫐嫑嫓嫕嫗嫙嫚嫛嫝嫞嫟嫢嫤嫥嫧嫨嫪嫬嫭嫮嫯嫰嫲嫳嫴嫵嫶嫷嫸嫹嫺嫻嫼嫽嫾嫿嬀嬁嬂嬃嬄嬅嬆嬇嬈嬊嬋嬌嬍嬎嬏嬐嬑嬒嬓嬔嬕嬘嬙嬚嬛嬜嬝嬞嬟嬠嬡嬢嬣嬤嬥嬦嬧嬨嬩嬪嬫嬬嬭嬮嬯嬰嬱嬳嬵嬶嬸嬹嬺嬻嬼嬽嬾嬿孁孂孃孄孅孆孇�".split("");for(a=0;a!=t[139].length;++a)if(t[139][a].charCodeAt(0)!==65533){r[t[139][a]]=35584+a;e[35584+a]=t[139][a]}t[140]="����������������������������������������������������������������孈孉孊孋孌孍孎孏孒孖孞孠孡孧孨孫孭孮孯孲孴孶孷學孹孻孼孾孿宂宆宊宍宎宐宑宒宔宖実宧宨宩宬宭宮宯宱宲宷宺宻宼寀寁寃寈寉寊寋寍寎寏�寑寔寕寖寗寘寙寚寛寜寠寢寣實寧審寪寫寬寭寯寱寲寳寴寵寶寷寽対尀専尃尅將專尋尌對導尐尒尓尗尙尛尞尟尠尡尣尦尨尩尪尫尭尮尯尰尲尳尵尶尷屃屄屆屇屌屍屒屓屔屖屗屘屚屛屜屝屟屢層屧屨屩屪屫屬屭屰屲屳屴屵屶屷屸屻屼屽屾岀岃岄岅岆岇岉岊岋岎岏岒岓岕岝岞岟岠岡岤岥岦岧岨�".split("");for(a=0;a!=t[140].length;++a)if(t[140][a].charCodeAt(0)!==65533){r[t[140][a]]=35840+a;e[35840+a]=t[140][a]}t[141]="����������������������������������������������������������������岪岮岯岰岲岴岶岹岺岻岼岾峀峂峃峅峆峇峈峉峊峌峍峎峏峐峑峓峔峕峖峗峘峚峛峜峝峞峟峠峢峣峧峩峫峬峮峯峱峲峳峴峵島峷峸峹峺峼峽峾峿崀�崁崄崅崈崉崊崋崌崍崏崐崑崒崓崕崗崘崙崚崜崝崟崠崡崢崣崥崨崪崫崬崯崰崱崲崳崵崶崷崸崹崺崻崼崿嵀嵁嵂嵃嵄嵅嵆嵈嵉嵍嵎嵏嵐嵑嵒嵓嵔嵕嵖嵗嵙嵚嵜嵞嵟嵠嵡嵢嵣嵤嵥嵦嵧嵨嵪嵭嵮嵰嵱嵲嵳嵵嵶嵷嵸嵹嵺嵻嵼嵽嵾嵿嶀嶁嶃嶄嶅嶆嶇嶈嶉嶊嶋嶌嶍嶎嶏嶐嶑嶒嶓嶔嶕嶖嶗嶘嶚嶛嶜嶞嶟嶠�".split("");for(a=0;a!=t[141].length;++a)if(t[141][a].charCodeAt(0)!==65533){r[t[141][a]]=36096+a;e[36096+a]=t[141][a]}t[142]="����������������������������������������������������������������嶡嶢嶣嶤嶥嶦嶧嶨嶩嶪嶫嶬嶭嶮嶯嶰嶱嶲嶳嶴嶵嶶嶸嶹嶺嶻嶼嶽嶾嶿巀巁巂巃巄巆巇巈巉巊巋巌巎巏巐巑巒巓巔巕巖巗巘巙巚巜巟巠巣巤巪巬巭�巰巵巶巸巹巺巻巼巿帀帄帇帉帊帋帍帎帒帓帗帞帟帠帡帢帣帤帥帨帩帪師帬帯帰帲帳帴帵帶帹帺帾帿幀幁幃幆幇幈幉幊幋幍幎幏幐幑幒幓幖幗幘幙幚幜幝幟幠幣幤幥幦幧幨幩幪幫幬幭幮幯幰幱幵幷幹幾庁庂広庅庈庉庌庍庎庒庘庛庝庡庢庣庤庨庩庪庫庬庮庯庰庱庲庴庺庻庼庽庿廀廁廂廃廄廅�".split("");for(a=0;a!=t[142].length;++a)if(t[142][a].charCodeAt(0)!==65533){r[t[142][a]]=36352+a;e[36352+a]=t[142][a]}t[143]="����������������������������������������������������������������廆廇廈廋廌廍廎廏廐廔廕廗廘廙廚廜廝廞廟廠廡廢廣廤廥廦廧廩廫廬廭廮廯廰廱廲廳廵廸廹廻廼廽弅弆弇弉弌弍弎弐弒弔弖弙弚弜弝弞弡弢弣弤�弨弫弬弮弰弲弳弴張弶強弸弻弽弾弿彁彂彃彄彅彆彇彈彉彊彋彌彍彎彏彑彔彙彚彛彜彞彟彠彣彥彧彨彫彮彯彲彴彵彶彸彺彽彾彿徃徆徍徎徏徑従徔徖徚徛徝從徟徠徢徣徤徥徦徧復徫徬徯徰徱徲徳徴徶徸徹徺徻徾徿忀忁忂忇忈忊忋忎忓忔忕忚忛応忞忟忢忣忥忦忨忩忬忯忰忲忳忴忶忷忹忺忼怇�".split("");for(a=0;a!=t[143].length;++a)if(t[143][a].charCodeAt(0)!==65533){r[t[143][a]]=36608+a;e[36608+a]=t[143][a]}t[144]="����������������������������������������������������������������怈怉怋怌怐怑怓怗怘怚怞怟怢怣怤怬怭怮怰怱怲怳怴怶怷怸怹怺怽怾恀恄恅恆恇恈恉恊恌恎恏恑恓恔恖恗恘恛恜恞恟恠恡恥恦恮恱恲恴恵恷恾悀�悁悂悅悆悇悈悊悋悎悏悐悑悓悕悗悘悙悜悞悡悢悤悥悧悩悪悮悰悳悵悶悷悹悺悽悾悿惀惁惂惃惄惇惈惉惌惍惎惏惐惒惓惔惖惗惙惛惞惡惢惣惤惥惪惱惲惵惷惸惻惼惽惾惿愂愃愄愅愇愊愋愌愐愑愒愓愔愖愗愘愙愛愜愝愞愡愢愥愨愩愪愬愭愮愯愰愱愲愳愴愵愶愷愸愹愺愻愼愽愾慀慁慂慃慄慅慆�".split("");for(a=0;a!=t[144].length;++a)if(t[144][a].charCodeAt(0)!==65533){r[t[144][a]]=36864+a;e[36864+a]=t[144][a]}t[145]="����������������������������������������������������������������慇慉態慍慏慐慒慓慔慖慗慘慙慚慛慜慞慟慠慡慣慤慥慦慩慪慫慬慭慮慯慱慲慳慴慶慸慹慺慻慼慽慾慿憀憁憂憃憄憅憆憇憈憉憊憌憍憏憐憑憒憓憕�憖憗憘憙憚憛憜憞憟憠憡憢憣憤憥憦憪憫憭憮憯憰憱憲憳憴憵憶憸憹憺憻憼憽憿懀懁懃懄懅懆懇應懌懍懎懏懐懓懕懖懗懘懙懚懛懜懝懞懟懠懡懢懣懤懥懧懨懩懪懫懬懭懮懯懰懱懲懳懴懶懷懸懹懺懻懼懽懾戀戁戂戃戄戅戇戉戓戔戙戜戝戞戠戣戦戧戨戩戫戭戯戰戱戲戵戶戸戹戺戻戼扂扄扅扆扊�".split("");for(a=0;a!=t[145].length;++a)if(t[145][a].charCodeAt(0)!==65533){r[t[145][a]]=37120+a;e[37120+a]=t[145][a]}t[146]="����������������������������������������������������������������扏扐払扖扗扙扚扜扝扞扟扠扡扢扤扥扨扱扲扴扵扷扸扺扻扽抁抂抃抅抆抇抈抋抌抍抎抏抐抔抙抜抝択抣抦抧抩抪抭抮抯抰抲抳抴抶抷抸抺抾拀拁�拃拋拏拑拕拝拞拠拡拤拪拫拰拲拵拸拹拺拻挀挃挄挅挆挊挋挌挍挏挐挒挓挔挕挗挘挙挜挦挧挩挬挭挮挰挱挳挴挵挶挷挸挻挼挾挿捀捁捄捇捈捊捑捒捓捔捖捗捘捙捚捛捜捝捠捤捥捦捨捪捫捬捯捰捲捳捴捵捸捹捼捽捾捿掁掃掄掅掆掋掍掑掓掔掕掗掙掚掛掜掝掞掟採掤掦掫掯掱掲掵掶掹掻掽掿揀�".split("");for(a=0;a!=t[146].length;++a)if(t[146][a].charCodeAt(0)!==65533){r[t[146][a]]=37376+a;e[37376+a]=t[146][a]}t[147]="����������������������������������������������������������������揁揂揃揅揇揈揊揋揌揑揓揔揕揗揘揙揚換揜揝揟揢揤揥揦揧揨揫揬揮揯揰揱揳揵揷揹揺揻揼揾搃搄搆搇搈搉搊損搎搑搒搕搖搗搘搙搚搝搟搢搣搤�搥搧搨搩搫搮搯搰搱搲搳搵搶搷搸搹搻搼搾摀摂摃摉摋摌摍摎摏摐摑摓摕摖摗摙摚摛摜摝摟摠摡摢摣摤摥摦摨摪摫摬摮摯摰摱摲摳摴摵摶摷摻摼摽摾摿撀撁撃撆撈撉撊撋撌撍撎撏撐撓撔撗撘撚撛撜撝撟撠撡撢撣撥撦撧撨撪撫撯撱撲撳撴撶撹撻撽撾撿擁擃擄擆擇擈擉擊擋擌擏擑擓擔擕擖擙據�".split("");for(a=0;a!=t[147].length;++a)if(t[147][a].charCodeAt(0)!==65533){r[t[147][a]]=37632+a;e[37632+a]=t[147][a]}t[148]="����������������������������������������������������������������擛擜擝擟擠擡擣擥擧擨擩擪擫擬擭擮擯擰擱擲擳擴擵擶擷擸擹擺擻擼擽擾擿攁攂攃攄攅攆攇攈攊攋攌攍攎攏攐攑攓攔攕攖攗攙攚攛攜攝攞攟攠攡�攢攣攤攦攧攨攩攪攬攭攰攱攲攳攷攺攼攽敀敁敂敃敄敆敇敊敋敍敎敐敒敓敔敗敘敚敜敟敠敡敤敥敧敨敩敪敭敮敯敱敳敵敶數敹敺敻敼敽敾敿斀斁斂斃斄斅斆斈斉斊斍斎斏斒斔斕斖斘斚斝斞斠斢斣斦斨斪斬斮斱斲斳斴斵斶斷斸斺斻斾斿旀旂旇旈旉旊旍旐旑旓旔旕旘旙旚旛旜旝旞旟旡旣旤旪旫�".split("");for(a=0;a!=t[148].length;++a)if(t[148][a].charCodeAt(0)!==65533){r[t[148][a]]=37888+a;e[37888+a]=t[148][a]}t[149]="����������������������������������������������������������������旲旳旴旵旸旹旻旼旽旾旿昁昄昅昇昈昉昋昍昐昑昒昖昗昘昚昛昜昞昡昢昣昤昦昩昪昫昬昮昰昲昳昷昸昹昺昻昽昿晀時晄晅晆晇晈晉晊晍晎晐晑晘�晙晛晜晝晞晠晢晣晥晧晩晪晫晬晭晱晲晳晵晸晹晻晼晽晿暀暁暃暅暆暈暉暊暋暍暎暏暐暒暓暔暕暘暙暚暛暜暞暟暠暡暢暣暤暥暦暩暪暫暬暭暯暰暱暲暳暵暶暷暸暺暻暼暽暿曀曁曂曃曄曅曆曇曈曉曊曋曌曍曎曏曐曑曒曓曔曕曖曗曘曚曞曟曠曡曢曣曤曥曧曨曪曫曬曭曮曯曱曵曶書曺曻曽朁朂會�".split("");for(a=0;a!=t[149].length;++a)if(t[149][a].charCodeAt(0)!==65533){r[t[149][a]]=38144+a;e[38144+a]=t[149][a]}t[150]="����������������������������������������������������������������朄朅朆朇朌朎朏朑朒朓朖朘朙朚朜朞朠朡朢朣朤朥朧朩朮朰朲朳朶朷朸朹朻朼朾朿杁杄杅杇杊杋杍杒杔杕杗杘杙杚杛杝杢杣杤杦杧杫杬杮東杴杶�杸杹杺杻杽枀枂枃枅枆枈枊枌枍枎枏枑枒枓枔枖枙枛枟枠枡枤枦枩枬枮枱枲枴枹枺枻枼枽枾枿柀柂柅柆柇柈柉柊柋柌柍柎柕柖柗柛柟柡柣柤柦柧柨柪柫柭柮柲柵柶柷柸柹柺査柼柾栁栂栃栄栆栍栐栒栔栕栘栙栚栛栜栞栟栠栢栣栤栥栦栧栨栫栬栭栮栯栰栱栴栵栶栺栻栿桇桋桍桏桒桖桗桘桙桚桛�".split("");for(a=0;a!=t[150].length;++a)if(t[150][a].charCodeAt(0)!==65533){r[t[150][a]]=38400+a;e[38400+a]=t[150][a]}t[151]="����������������������������������������������������������������桜桝桞桟桪桬桭桮桯桰桱桲桳桵桸桹桺桻桼桽桾桿梀梂梄梇梈梉梊梋梌梍梎梐梑梒梔梕梖梘梙梚梛梜條梞梟梠梡梣梤梥梩梪梫梬梮梱梲梴梶梷梸�梹梺梻梼梽梾梿棁棃棄棅棆棇棈棊棌棎棏棐棑棓棔棖棗棙棛棜棝棞棟棡棢棤棥棦棧棨棩棪棫棬棭棯棲棳棴棶棷棸棻棽棾棿椀椂椃椄椆椇椈椉椊椌椏椑椓椔椕椖椗椘椙椚椛検椝椞椡椢椣椥椦椧椨椩椪椫椬椮椯椱椲椳椵椶椷椸椺椻椼椾楀楁楃楄楅楆楇楈楉楊楋楌楍楎楏楐楑楒楓楕楖楘楙楛楜楟�".split("");for(a=0;a!=t[151].length;++a)if(t[151][a].charCodeAt(0)!==65533){r[t[151][a]]=38656+a;e[38656+a]=t[151][a]}t[152]="����������������������������������������������������������������楡楢楤楥楧楨楩楪楬業楯楰楲楳楴極楶楺楻楽楾楿榁榃榅榊榋榌榎榏榐榑榒榓榖榗榙榚榝榞榟榠榡榢榣榤榥榦榩榪榬榮榯榰榲榳榵榶榸榹榺榼榽�榾榿槀槂槃槄槅槆槇槈槉構槍槏槑槒槓槕槖槗様槙槚槜槝槞槡槢槣槤槥槦槧槨槩槪槫槬槮槯槰槱槳槴槵槶槷槸槹槺槻槼槾樀樁樂樃樄樅樆樇樈樉樋樌樍樎樏樐樑樒樓樔樕樖標樚樛樜樝樞樠樢樣樤樥樦樧権樫樬樭樮樰樲樳樴樶樷樸樹樺樻樼樿橀橁橂橃橅橆橈橉橊橋橌橍橎橏橑橒橓橔橕橖橗橚�".split("");for(a=0;a!=t[152].length;++a)if(t[152][a].charCodeAt(0)!==65533){r[t[152][a]]=38912+a;e[38912+a]=t[152][a];
@@ -144,7 +167,6 @@ const SELFTEST=location.hash==='#selftest';
 const DEF_SET={caps:{A:5,B:3,C:1,D:0.5},mainTh:2,scoreMax:{ind:30,comp:25,growth:25,fin:20},cut:{A:80,B:65,C:50}};
 const MAX_CAP=5;
 const SC_NAMES={ind:'산업',comp:'경쟁력',growth:'성장·수익',fin:'재무'};
-const TIERS=['A','B','C','D','X'];
 const TIER_NAME={A:'A',B:'B',C:'C',D:'D',X:'제외','':'미정'};
 const SECTORS=['반도체','2차전지','자동차·부품','조선','방산','바이오·제약','의료기기','인터넷·플랫폼','소프트웨어','게임·엔터','금융','화학','철강·소재','에너지','전력·전기장비','기계','건설','유통·소비재','음식료','통신','운송','기타'];
 const SUBS={'반도체':['칩','설계','장비','소재','부품']};
@@ -160,9 +182,12 @@ function num(v){
 }
 const fmt=(n,d=0)=>n==null?'모름':Number(n).toLocaleString('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d});
 const pct=(f,d=2)=>f==null?'모름':(f*100).toFixed(d)+'%';
+const won=n=>n==null?'모름':fmt(Math.round(n))+'원';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const nowStr=()=>{const d=new Date();return today()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',3500)}
+function closeM(id){$('#'+id).classList.remove('on')}
+function openM(id){$('#'+id).classList.add('on')}
 
 /* ---------- 저장 ---------- */
 function fix(d){
@@ -173,6 +198,7 @@ function fix(d){
     scoreMax:Object.assign({},DEF_SET.scoreMax,s.scoreMax),cut:Object.assign({},DEF_SET.cut,s.cut)};
   d.excl=d.excl||{};
   if(d.fx===undefined) d.fx=null;
+  if(d.fxAuto===undefined) d.fxAuto=true;
   return d;
 }
 function load(){
@@ -189,13 +215,11 @@ function save(){
   store(); schedulePush();
 }
 
-/* ---------- 휴대폰·PC 연동 (비밀번호로 잠가서 구글 시트에 보관) ---------- */
-// GO ETF 전용 서버 (구글 시트 'GO ETF' — 한결ERP와 별개)
+/* ---------- 휴대폰·PC 연동 (비밀번호로 잠가서 GO ETF 시트에 보관 — 한결ERP와 별개) ---------- */
 const SYNC_URL='https://script.google.com/macros/s/AKfycbzXNQaFWgi4_Pv6r45esQIBg0y7kU1twFTYgcwCbsU41_pETMUa42T4A8EMdEkGgFJ7/exec';
 const PW_KEY='goetf_login';
-let syncPw=null, syncName='', syncId='', syncMsg='', pushT=null, busy=false;
+let syncPw=null, syncName='', syncId='', pushT=null, busy=false;
 (()=>{ if(SELFTEST) return; try{const o=JSON.parse(localStorage.getItem(PW_KEY)||sessionStorage.getItem(PW_KEY)||'null'); if(o){syncName=o.n;syncPw=o.p;syncId=o.id}}catch(e){} })();
-// 사람마다 칸 id = 이름+비밀번호로 만든 64자 (비밀번호 모르면 남의 칸을 못 찾음)
 async function makeId(name,pw){
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('GOETF-id:'+name.trim()),iterations:200000,hash:'SHA-256'},base,256);
@@ -217,72 +241,109 @@ async function decData(str,pw){
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(o.i)},await pwKey(pw,b64u8(o.s)),b64u8(o.c));
   return JSON.parse(new TextDecoder().decode(pt));
 }
-function syncShow(m){syncMsg=m;const b=$('#sync');if(b)b.textContent=syncPw?'☁ '+m:'☁ 연동 꺼짐'}
-function schedulePush(){ if(!syncPw) return; clearTimeout(pushT); pushT=setTimeout(push,1500); syncShow('저장 대기…'); }
+function syncShow(m){const b=$('#sync');if(b)b.textContent=syncPw?'☁ '+esc(syncName)+' · '+m:'☁ 연동 꺼짐'}
+function schedulePush(){ if(!syncPw) return; clearTimeout(pushT); pushT=setTimeout(push,1500); syncShow('저장 대기'); }
 async function push(){
   if(!syncPw) return;
   try{
-    syncShow('올리는 중…');
+    syncShow('올리는 중');
     const stamp=D.savedAtMs||Date.now();
     const value=await encData(D,syncPw);
     const r=await (await fetch(SYNC_URL,{method:'POST',body:JSON.stringify({id:syncId,value,updated:stamp})})).json();
-    if(!r.ok) throw new Error(r.error||r.msg||'실패');
-    D.syncAt=stamp; store(); syncShow('연동됨 '+nowStr().slice(5));
-  }catch(e){syncShow('올리기 실패 (다시 시도)');setTimeout(push,30000)}
+    if(!r.ok) throw new Error(r.error||'실패');
+    D.syncAt=stamp; store(); syncShow('연동됨');
+  }catch(e){syncShow('올리기 실패');setTimeout(push,30000)}
 }
-async function pull(first){
+async function pull(){
   if(!syncPw||busy) return; busy=true;
   try{
-    syncShow('받는 중…');
+    syncShow('받는 중');
     const e=await (await fetch(SYNC_URL+'?id='+syncId+'&t='+Date.now())).json();
     if(!e.ok) throw new Error(e.error||'서버');
-    if(!e.value){ await push(); return; }           // 처음: 이 기기 데이터를 올림
-    const remote=await decData(e.value,syncPw);      // 비밀번호 틀리면 여기서 오류
+    if(!e.value){ await push(); return; }
+    const remote=await decData(e.value,syncPw);
     const rAt=remote.savedAtMs||e.updated||0, lAt=D.savedAtMs||0;
     if(rAt>lAt){
-      localStorage.setItem(KEY+'_before_sync',ser(D));   // 덮기 전 이 기기 것 보관
-      D=fix(remote); D.syncAt=rAt; store(); render(); syncShow('연동됨 '+nowStr().slice(5));
+      localStorage.setItem(KEY+'_before_sync',ser(D));
+      D=fix(remote); D.syncAt=rAt; store(); render(); syncShow('연동됨');
     } else if(lAt>rAt){ await push(); }
-    else syncShow('연동됨 '+nowStr().slice(5));
+    else syncShow('연동됨');
   }catch(err){
-    if(err.name==='OperationError'){ syncPw=null; localStorage.removeItem(PW_KEY); sessionStorage.removeItem(PW_KEY); syncShow(''); toast('데이터를 못 열었어요. ☁ 연동을 눌러 다시 넣어 주세요'); }
-    else syncShow('연결 안 됨 (인터넷 확인)');
+    if(err.name==='OperationError'){ syncPw=null; localStorage.removeItem(PW_KEY); sessionStorage.removeItem(PW_KEY); syncShow(''); toast('데이터를 못 열었어요. 이름·비밀번호를 다시 넣어 주세요'); }
+    else syncShow('연결 안 됨');
   } finally {busy=false}
 }
 function openSync(){
   $('#setBox').innerHTML=`<h3>☁ 휴대폰·PC 연동</h3>
-<p>데이터를 <b>비밀번호로 잠가서</b> GO ETF 시트에 보관해요. 비밀번호가 없으면 구글도 내용을 못 읽어요.<br>
-<b>PC와 휴대폰에 같은 이름·비밀번호</b>를 넣으면 서로 맞춰져요. 가족은 각자 다른 이름·비밀번호를 쓰면 데이터가 따로예요.<br>
-비밀번호를 잊으면 연동 데이터는 못 열어요 (이 기기 데이터·백업 파일은 그대로).</p>
-${syncPw?`<p>지금: <b>${esc(syncName)}</b> 으로 연동 중</p>`:''}
-<div class="grid"><label class="w2">이름 (예: 정훈)<input id="pwName" value="${esc(syncName)}"></label>
-<label class="w2">비밀번호 (6자 이상)<input id="pw1" type="password" autocomplete="new-password"></label>
-<label class="w2">이 기기에 기억<select id="pwRem"><option value="1">기억 (다음에 안 물음)</option><option value="0">이번만</option></select></label></div>
-<div class="btns">${syncPw?'<button class="d" onclick="syncOff()">연동 끄기 (이 기기)</button><span style="flex:1"></span>':''}<button onclick="closeM('mSet')">닫기</button><button class="p" onclick="syncOn()">연동 켜기</button></div>`;
-  $('#mSet').classList.add('on');
+<p class="sm" style="font-size:14px;line-height:1.6">데이터를 <b>비밀번호로 잠가서</b> GO ETF 시트에 보관해요. 비밀번호 없이는 구글도 못 읽어요.<br>
+PC와 휴대폰에 <b>같은 이름·비밀번호</b>를 넣으면 서로 맞춰져요. 가족은 각자 다른 이름·비밀번호를 쓰면 따로 보관돼요.<br>
+⚠ 비밀번호를 잊으면 연동 데이터는 못 열어요 (이 기기 데이터·백업 파일은 그대로).</p>
+${syncPw?`<p>지금 <b>${esc(syncName)}</b> 으로 연동 중</p>`:''}
+<div class="grid"><label>이름<input id="pwName" value="${esc(syncName)}" placeholder="예: 정훈"></label>
+<label>비밀번호 (6자 이상)<input id="pw1" type="password" autocomplete="new-password"></label>
+<label class="full">이 기기에 기억<select id="pwRem"><option value="1">기억 (다음에 안 물음)</option><option value="0">이번만</option></select></label></div>
+<div class="btns">${syncPw?'<button class="d" onclick="syncOff()">이 기기 연동 끄기</button>':''}<span class="sp"></span><button onclick="closeM(\'mSet\')">닫기</button><button class="p" onclick="syncOn()">연동 켜기</button></div>`;
+  openM('mSet');
 }
 async function syncOn(){
   const name=$('#pwName').value.trim(), pw=$('#pw1').value;
   if(!name){toast('이름을 넣어 주세요');return}
   if(pw.length<6){toast('비밀번호는 6자 이상');return}
-  syncShow('준비 중…');
+  syncShow('준비 중');
   syncName=name; syncPw=pw; syncId=await makeId(name,pw);
   ($('#pwRem').value==='1'?localStorage:sessionStorage).setItem(PW_KEY,JSON.stringify({n:name,p:pw,id:syncId}));
-  closeM('mSet'); pull(true);
+  closeM('mSet'); pull();
 }
 function syncOff(){syncPw=null;localStorage.removeItem(PW_KEY);sessionStorage.removeItem(PW_KEY);closeM('mSet');syncShow('');toast('이 기기 연동 끔 (데이터는 그대로)')}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();autoFx()}});
 let askCb=null;
-function ask(msg){return new Promise(res=>{$('#askMsg').textContent=msg;askCb=res;$('#mAsk').classList.add('on')})}
-function askDone(v){$('#mAsk').classList.remove('on');if(askCb){askCb(v);askCb=null}}
+function ask(msg){return new Promise(res=>{$('#askMsg').textContent=msg;askCb=res;openM('mAsk')})}
+function askDone(v){closeM('mAsk');if(askCb){askCb(v);askCb=null}}
 
-/* ---------- 계산 (검증용으로 따로 묶음) ---------- */
+/* ---------- 환율 자동 (공개 기준환율 2곳을 서로 대조) ---------- */
+// open.er-api.com, frankfurter.app(유럽중앙은행) — 둘 다 하루 1번 바뀌는 기준환율. 실시간·키움 적용 환율과 다를 수 있음.
+async function fetchFx(){
+  const get=async(url,pick)=>{try{const j=await (await fetch(url)).json();return pick(j)}catch(e){return null}};
+  const [a,b]=await Promise.all([
+    get('https://open.er-api.com/v6/latest/USD',j=>j.result==='success'&&j.rates&&j.rates.KRW?{v:j.rates.KRW,at:new Date(j.time_last_update_unix*1000).toISOString().slice(0,10),src:'open.er-api'}:null),
+    get('https://api.frankfurter.app/latest?from=USD&to=KRW',j=>j.rates&&j.rates.KRW?{v:j.rates.KRW,at:j.date,src:'ECB(frankfurter)'}:null)]);
+  return {a,b};
+}
+function fxCheck(a,b){
+  if(!a&&!b) return {ok:false,msg:'환율을 못 받았어요 (인터넷 확인)'};
+  const m=a||b;
+  if(a&&b){const diff=Math.abs(a.v-b.v)/b.v; if(diff>0.01) return {ok:true,v:m.v,at:m.at,src:m.src,warn:'두 출처 차이 '+(diff*100).toFixed(1)+'% — 확인 필요'};}
+  return {ok:true,v:Math.round(m.v*100)/100,at:m.at,src:m.src+(a&&b?' · '+b.src+' 대조 OK':' (1곳만 확인)')};
+}
+async function autoFx(force){
+  if(SELFTEST||(!D.fxAuto&&!force)) return;
+  if(!force&&D.fxChk&&Date.now()-D.fxChk<3*3600e3) return;
+  const r=fxCheck(...Object.values(await fetchFx()));
+  if(!r.ok){ if(force) toast(r.msg); return; }
+  D.fxChk=Date.now();
+  const changed=D.fx!==r.v;
+  Object.assign(D,{fx:r.v,fxAt:r.at,fxSrc:r.src,fxWarn:r.warn||'',fxAuto:true});
+  if(changed) save(); else store();
+  render(); if(force) toast('환율 '+fmt(r.v,2)+'원 ('+r.at+' 기준)');
+}
+function openFx(){
+  $('#setBox').innerHTML=`<h3>💵 환율 (원/달러)</h3>
+<p style="font-size:14px;line-height:1.6">지금: <b>${D.fx?fmt(D.fx,2)+'원':'모름'}</b> ${D.fxAuto?'· 자동':'· 직접 입력'}<br>
+<span class="sm">${esc(D.fxSrc||'')} ${D.fxAt?'· '+esc(D.fxAt)+' 기준':''}</span><br>
+<span class="sm">공개 기준환율(하루 1번 바뀜)이라 <b>실시간 환율·키움 적용 환율과 조금 다를 수 있어요.</b> 3시간마다 자동으로 다시 받아요.</span></p>
+${D.fxWarn?`<div class="warn">${esc(D.fxWarn)}</div>`:''}
+<div class="grid"><label class="full">직접 넣기 (넣으면 자동 꺼짐)<input id="fxIn" type="number" step="0.01" value="${D.fx??''}"></label></div>
+<div class="btns"><button onclick="closeM('mSet');autoFx(true)">🔄 자동으로 지금 받기</button><span class="sp"></span><button onclick="closeM('mSet')">닫기</button><button class="p" onclick="fxManual()">직접 넣기</button></div>`;
+  openM('mSet');
+}
+function fxManual(){const v=num($('#fxIn').value);if(!v||v<=0){toast('숫자를 넣어 주세요');return}Object.assign(D,{fx:v,fxAuto:false,fxAt:today(),fxSrc:'직접 입력',fxWarn:''});save();closeM('mSet');render()}
+
+/* ---------- 계산 ---------- */
 const Calc={
-  // 1주 원화 가격
   pk(s,fx){ if(s.price==null) return null; if(s.cur==='USD') return fx?s.price*fx:null; return s.price; },
   // n주 산 뒤 비중 = (내 평가액 + n×가격) ÷ (총액 + n×가격)
   after(v,T,pk,n){ return (v+n*pk)/(T+n*pk); },
-  // 상한 c(소수)까지 살 수 있는 주수: (v+np)/(T+np) ≤ c → n ≤ (cT−v)/(p(1−c))
+  // 상한 c까지 살 수 있는 주수: (v+np)/(T+np) ≤ c  →  n ≤ (cT−v)/(p(1−c))
   maxN(v,T,pk,c){
     if(!(pk>0)||c<=0) return 0;
     if(T>0&&v/T>=c) return 0;
@@ -298,7 +359,6 @@ const Calc={
   },
   suggest(total,cut){ if(total==null) return null; return total>=cut.A?'A':total>=cut.B?'B':total>=cut.C?'C':'D'; }
 };
-
 function capOf(s){
   if(s.tier==='X') return 0;
   if(!s.tier) return null;
@@ -317,7 +377,6 @@ function priceLevel(s){
   if(lo==null||hi==null) return '기준 없음 (PER '+per.toFixed(1)+')';
   return (per<=lo?'낮음':per>=hi?'높음':'보통')+' (PER '+per.toFixed(1)+')';
 }
-
 function compute(){
   const fx=num(D.fx);
   const act=Object.values(D.stocks).filter(s=>!s.ex);
@@ -334,12 +393,8 @@ function compute(){
     s._w=ok?(T>0?s._v/T:0):null;
     s._cap=capOf(s);
     const cf=s._cap==null?null:s._cap/100;
-    s._n=Math.max(1,parseInt(s.simN)||1);
-    if(ok&&s._pk!=null){
-      s._a1=Calc.after(s._v,T,s._pk,1);
-      s._aN=Calc.after(s._v,T,s._pk,s._n);
-      s._max=cf==null?null:Calc.maxN(s._v,T,s._pk,cf);
-    } else {s._a1=s._aN=s._max=null}
+    s._max=(ok&&s._pk!=null&&cf!=null)?Calc.maxN(s._v,T,s._pk,cf):null;
+    s._a1=(ok&&s._pk!=null)?Calc.after(s._v,T,s._pk,1):null;
     s._st=status(s,cf);
     s._main=s._w!=null&&s._w*100>=num(D.set.mainTh);
   });
@@ -347,159 +402,206 @@ function compute(){
 }
 function status(s,cf){
   if(s.broken) return ['stop','⛔ 매수 중단 · 산 이유 깨짐'];
-  if(s.tier==='X') return ['stop','⛔ 제외 · 매수 안 함'];
-  if(!s.tier) return ['unk','티어 미정'];
-  if(s._w==null||s._pk==null) return ['unk','모름 (가격·환율 필요)'];
+  if(s.tier==='X') return ['stop','⛔ 제외 종목 · 매수 안 함'];
+  if(!s.tier) return ['unk','⚪ 티어 미정'];
+  if(s._w==null||s._pk==null) return ['unk','⚪ 모름 (가격·환율 필요)'];
   const w=s._w;
-  if(w>cf*(1+1e-9)) return ['stop','🛑 상한 초과 · 매수 중지'];
-  if(w>=cf*(1-1e-9)) return ['stop','🛑 상한 도달 · 매수 중지'];
-  if(s._max===0) return ['warn','1주만 사도 상한 넘음'];
-  if(!(s.qty>0)) return ['ok','보초병 1주 가능'];
-  return ['ok','모으기 가능 · 최대 '+s._max+'주'];
+  if(w>cf*(1+1e-9)) return ['stop','🔴 상한 초과 · 매수 멈춤'];
+  if(w>=cf*(1-1e-9)) return ['stop','🔴 상한 도달 · 매수 멈춤'];
+  if(s._max===0) return ['warn','🟠 1주만 사도 상한 넘음'];
+  if(!(s.qty>0)) return ['ok','🟢 보초병 1주 가능'];
+  return ['ok','🟢 '+s._max+'주 더 살 수 있음'];
 }
+const grp=s=>s._st[0]==='warn'?'stop':s._st[0];
 
 /* ---------- 화면 ---------- */
-let sortKey='w',sortDir=-1;
+let tab='all',sortKey=localStorage.getItem('goetf_sort')||'w';
 function tierBadge(t){return `<span class="b t${t||'_'}">${TIER_NAME[t||'']}</span>`}
+function setTab(t){tab=t;render();$('#tabs').scrollIntoView({behavior:'smooth'})}
+function setSort(v){sortKey=v;localStorage.setItem('goetf_sort',v);render()}
 function render(){
   if(SELFTEST) return;
   const r=compute();
-  $('#fx').value=D.fx??'';
-  $('#fxAt').textContent=D.fx?('직접 입력 '+(D.fxAt||'')):'⚠ 환율 모름';
-  $('#bkAt').textContent='마지막 백업: '+(D.backupAt||'없음');
-  $('#savedAt').textContent='이 기기 브라우저에 자동 저장됨 · 마지막 저장 '+(D.savedAt||'-')+' · 브라우저 기록을 지우면 사라질 수 있으니 가끔 💾 백업하세요.';
+  $('#total').textContent=r.ok?won(r.T):'모름';
+  $('#fxChip').innerHTML=D.fx?`💵 <b>${fmt(D.fx,2)}</b>원/달러 · ${esc(D.fxAt||'')} ${D.fxAuto?'자동':'직접'} ✏`:'💵 환율 모름 · 눌러서 받기';
+  const cnt=g=>r.act.filter(s=>grp(s)===g).length;
+  $('#cOk').textContent=cnt('ok');$('#cStop').textContent=cnt('stop');$('#cUnk').textContent=cnt('unk');
+  $('#savedAt').textContent='이 기기에 자동 저장 · 마지막 '+(D.savedAt||'-')+' · 마지막 백업 '+(D.backupAt||'없음');
   // 경고
   const w=[];
   if(r.missing.length) w.push('비중 계산 못 함 → 가격(또는 환율) 모름: '+r.missing.map(esc).join(', '));
-  const us=r.act.some(s=>s.cur==='USD'&&s.qty>0);
-  if(us&&!num(D.fx)) w.push('미국 종목이 있어요. 위에 <b>환율</b>을 넣어 주세요.');
-  if(D.backupAt){const days=(Date.now()-new Date(D.backupAt.replace(' ','T')))/864e5; if(days>7) w.push('백업한 지 '+Math.floor(days)+'일 지났어요. 💾 백업 권장.')}
-  else if(Object.keys(D.stocks).length) w.push('아직 백업 파일이 없어요. 💾 백업을 한 번 눌러 두세요.');
-  $('#warns').innerHTML=w.map(x=>`<div class="warn">${x}</div>`).join('');
-  // 카드
-  const held=r.act.filter(s=>s.qty>0);
-  const cnt=f=>r.act.filter(f).length;
-  $('#cards').innerHTML=[
-    ['총 평가액 (개별종목)',r.ok?fmt(r.T)+'원':'모름'],
-    ['보유 종목',held.length+'개'],
-    ['주력 ('+D.set.mainTh+'%↑)',cnt(s=>s._main)+'개'],
-    ['매수 중지·중단',cnt(s=>s._st[0]==='stop')+'개'],
-    ['티어 미정',cnt(s=>!s.tier)+'개'],
-  ].map(([a,b])=>`<div class="card"><span>${a}</span><b>${b}</b></div>`).join('');
-  // 표
-  const cols=[['name','종목','l'],['tier','티어'],['w','비중'],['cap','상한'],['st','상태','l'],['v','평가액(원)'],['qty','보유'],['price','현재가'],['a1','1주 후'],['aN','N주 후'],['max','상한까지'],['sector','섹터','l'],['lvl','가격','l'],['pnl','손익률']];
-  const val={name:s=>s.name,tier:s=>'ABCDX'.indexOf(s.tier||'Z'),w:s=>s._w??-1,cap:s=>s._cap??-1,st:s=>s._st[1],v:s=>s._v??-1,qty:s=>s.qty||0,price:s=>s._pk??-1,a1:s=>s._a1??-1,aN:s=>s._aN??-1,max:s=>s._max??-1,sector:s=>(s.sector||'')+(s.sub||''),lvl:s=>priceLevel(s),pnl:s=>num(s.pnl)??-1e9};
-  const rows=r.act.slice().sort((a,b)=>{const x=val[sortKey](a),y=val[sortKey](b);return (x>y?1:x<y?-1:0)*sortDir});
-  let h='<tr>'+cols.map(c=>`<th class="${c[2]||''}" onclick="sortBy('${c[0]}')">${c[1]}${sortKey===c[0]?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
-  for(const s of rows){
-    const k=esc(s.key);
-    const priceTxt=s.price==null?'모름':(s.cur==='USD'?'$'+fmt(s.price,2):fmt(s.price)+'원');
-    h+=`<tr>
-<td class="l"><span class="nm" onclick="openDetail('${k}')">${esc(s.name)}</span> ${s._main?'<span class="b main">주력</span>':''}<br><span class="sm">${s.market==='US'?'🇺🇸':'🇰🇷'} ${esc(s.code||'')}${s.gone?' · 엑셀에 없음':''}</span></td>
-<td data-l="티어">${tierBadge(s.tier)}</td>
-<td data-l="비중"><b>${pct(s._w)}</b></td>
-<td data-l="상한">${s._cap==null?'모름':s._cap+'%'}</td>
-<td class="l st-${s._st[0]}">${s._st[1]}</td>
-<td data-l="평가액">${s._v==null?'모름':fmt(s._v)}</td>
-<td data-l="보유">${fmt(s.qty||0)}</td>
-<td data-l="현재가">${priceTxt}</td>
-<td data-l="1주 후">${pct(s._a1)}</td>
-<td><input class="simn" type="number" min="1" value="${s._n}" onchange="setSim('${k}',this.value)">주 → ${pct(s._aN)}</td>
-<td data-l="상한까지">${s._max==null?'모름':s._max+'주'}</td>
-<td class="l" data-l="섹터">${esc(s.sector||'모름')}${s.sub?' <span class="sm">/ '+esc(s.sub)+'</span>':''}</td>
-<td class="l" data-l="가격">${esc(priceLevel(s))}</td>
-<td data-l="손익률">${s.pnl==null||s.pnl===''?'-':esc(s.pnl)+'%'}</td>
-</tr>`;
+  if(D.fxWarn) w.push('환율: '+esc(D.fxWarn));
+  if(Object.keys(D.stocks).length){
+    if(!D.backupAt) w.push('아직 백업이 없어요. ☰ 메뉴 → 💾 백업');
+    else{const days=(Date.now()-new Date(D.backupAt.replace(' ','T')))/864e5; if(days>14) w.push('백업한 지 '+Math.floor(days)+'일 지났어요. ☰ 메뉴 → 💾 백업');}
   }
-  if(!rows.length) h+='<tr><td class="l" colspan="14">아직 종목이 없어요. 📥 국내 엑셀 / 📥 미국 엑셀을 올리거나 ➕ 종목 추가를 누르세요.</td></tr>';
-  $('#tbl').innerHTML=h;
+  $('#warns').innerHTML=w.map(x=>`<div class="warn">${x}</div>`).join('');
+  // 탭
+  const ex=Object.values(D.stocks).filter(s=>s.ex);
+  const tabs=[['all','전체 '+r.act.length],['ok','🟢 살 수 있음'],['stop','🔴 멈춤'],['unk','⚪ 미정'],['ex','📦 ETF·현금 '+ex.length]];
+  $('#tabs').innerHTML=tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="setTab('${k}')">${l}</button>`).join('')+
+    `<select onchange="setSort(this.value)">${[['w','비중 큰 순'],['room','살 수 있는 주수 순'],['tier','티어 순'],['name','이름 순']].map(([k,l])=>`<option value="${k}"${sortKey===k?' selected':''}>${l}</option>`).join('')}</select>`;
+  // 카드
+  let rows;
+  if(tab==='ex') rows=ex; else rows=r.act.filter(s=>tab==='all'||grp(s)===tab);
+  const sv={w:s=>-(s._w??-1),room:s=>-(s._max??-1),tier:s=>'ABCDX'.indexOf(s.tier||'Z')+((s._w||0)*-1e-3),name:s=>s.name};
+  rows=rows.slice().sort((a,b)=>{const x=sv[sortKey](a),y=sv[sortKey](b);return x>y?1:x<y?-1:0});
+  if(tab==='ex'){
+    $('#list').innerHTML=rows.map(s=>`<div class="c"><div class="r1"><span class="nm">${s.market==='US'?'🇺🇸':'🇰🇷'} ${esc(s.name)}</span></div>
+<div class="meta">${esc(s.code||'')} · ${fmt(s.qty||0)}주 · 비중 계산에서 빠짐</div><button style="margin-top:10px" onclick="unEx('${esc(s.key)}')">개별종목으로 넣기</button></div>`).join('')||'<div class="empty">ETF·현금 항목이 없어요</div>';
+  } else {
+    $('#list').innerHTML=rows.map(card).join('')||`<div class="empty">${r.act.length?'해당하는 종목이 없어요':'아직 종목이 없어요.<br><br>☰ 메뉴 → 📥 키움 엑셀 올리기<br>또는 ➕ 종목 추가'}</div>`;
+  }
   // 섹터
   const g={};
-  r.act.filter(s=>s.qty>0).forEach(s=>{const k=s.sector||'모름(미입력)';g[k]=g[k]||{w:0,n:0,sub:{}};g[k].n++;g[k].w+=s._w||0;const sb=s.sub||'-';g[k].sub[sb]=(g[k].sub[sb]||0)+(s._w||0)});
+  r.act.filter(s=>s.qty>0).forEach(s=>{const k=s.sector||'모름(미입력)';g[k]=g[k]||{w:0,n:0,sub:{}};g[k].n++;g[k].w+=s._w||0;const sb=s.sub||'';if(sb)g[k].sub[sb]=(g[k].sub[sb]||0)+(s._w||0)});
   const gs=Object.entries(g).sort((a,b)=>b[1].w-a[1].w);
-  $('#sec').innerHTML='<tr><th class="l">섹터</th><th>종목 수</th><th>비중 합</th><th class="l">세부분류</th></tr>'+(gs.map(([k,o])=>`<tr><td class="l">${esc(k)}</td><td>${o.n}</td><td>${r.ok?pct(o.w):'모름'}</td><td class="l">${Object.entries(o.sub).sort((a,b)=>b[1]-a[1]).map(([a,b])=>esc(a)+' '+(r.ok?pct(b):'')).join(' · ')}</td></tr>`).join('')||'<tr><td class="l" colspan="4">-</td></tr>');
-  // 제외 목록
-  const ex=Object.values(D.stocks).filter(s=>s.ex);
-  $('#exl').innerHTML='<tr><th class="l">이름</th><th>보유</th><th>현재가</th><th></th></tr>'+(ex.map(s=>`<tr><td class="l">${s.market==='US'?'🇺🇸':'🇰🇷'} ${esc(s.name)} <span class="sm">${esc(s.code||'')}</span></td><td>${fmt(s.qty||0)}</td><td>${s.price==null?'모름':(s.cur==='USD'?'$'+fmt(s.price,2):fmt(s.price))}</td><td><button onclick="unEx('${esc(s.key)}')">개별종목으로 넣기</button></td></tr>`).join('')||'<tr><td class="l" colspan="4">-</td></tr>');
-  // 섹터 목록
+  $('#sec').innerHTML='<h3>🏭 섹터 비중 <span class="sm">(참고용 · 한도 없음)</span></h3>'+(gs.map(([k,o])=>`<div class="srow"><div>${esc(k)} <span class="sm">${o.n}</span></div><div><div class="sb"><i style="width:${r.ok?Math.min(100,o.w*100):0}%"></i></div><div class="sm">${Object.entries(o.sub).sort((a,b)=>b[1]-a[1]).map(([a,b])=>esc(a)+' '+(r.ok?pct(b,1):'')).join(' · ')}</div></div><div style="text-align:right;font-weight:700">${r.ok?pct(o.w,1):'모름'}</div></div>`).join('')||'<div class="sm">-</div>');
   const secs=new Set(SECTORS);Object.values(D.stocks).forEach(s=>s.sector&&secs.add(s.sector));
   $('#dlSector').innerHTML=[...secs].map(x=>`<option value="${esc(x)}">`).join('');
 }
-function sortBy(k){if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=(k==='name'||k==='sector'||k==='tier')?1:-1}render()}
-function setSim(k,v){const s=D.stocks[k];if(!s)return;s.simN=Math.max(1,parseInt(v)||1);save();render()}
+function card(s){
+  const g=s._st[0], cap=s._cap;
+  const fill=(s._w!=null&&cap)?Math.min(100,s._w*100/cap*80):0;   // 상한 = 막대 80% 지점
+  const rec=s.rec&&s.rec.tier&&s.rec.tier!==s.tier?`<span class="b rec">🤖${esc(s.rec.tier)}</span>`:'';
+  const price=s.price==null?'가격 모름':(s.cur==='USD'?'$'+fmt(s.price,2):fmt(s.price)+'원');
+  return `<div class="c ${g}" onclick="openDetail('${esc(s.key)}')">
+<div class="r1">${tierBadge(s.tier)}${s._main?'<span class="b main">주력</span>':''}${rec}<span class="nm">${esc(s.name)}</span><span class="w">${pct(s._w,1)}</span></div>
+<div class="bar ${g}"><i style="width:${fill}%"></i>${cap?'<u style="left:80%"></u>':''}</div>
+<div class="barl"><span>${s.market==='US'?'🇺🇸':'🇰🇷'} ${fmt(s.qty||0)}주 · ${price}</span><span>${cap==null?'상한 모름':'상한 '+cap+'%'}</span></div>
+<span class="st ${g}">${s._st[1]}</span>
+<div class="meta" style="margin-top:6px">${s._v?won(s._v)+' · ':''}${esc(s.sector||'섹터 모름')}${s.sub?' / '+esc(s.sub):''}${s._a1!=null&&g==='ok'?' · 1주 사면 '+pct(s._a1):''}</div>
+</div>`;
+}
 function unEx(k){const s=D.stocks[k];if(!s)return;s.ex=false;D.excl[k]=false;save();render();toast(s.name+' → 개별종목으로 옮김')}
-$('#fx').addEventListener('change',e=>{const v=num(e.target.value);D.fx=v&&v>0?v:null;D.fxAt=today();save();render()});
 
-/* ---------- 상세 / 추가 ---------- */
+/* ---------- 메뉴 ---------- */
+function openMenu(){
+  $('#setBox').innerHTML=`<h3>☰ 메뉴</h3><div class="menu">
+<button onclick="closeM('mSet');pickFile('KR')">📥 키움 엑셀 올리기 — 국내</button>
+<button onclick="closeM('mSet');pickFile('US')">📥 키움 엑셀 올리기 — 미국</button>
+<button onclick="closeM('mSet');openDetail(null)">➕ 종목 직접 추가</button>
+<button onclick="closeM('mSet');exportList()">📤 종목 목록 내보내기 <span class="sm">(Claude에게 추천 받을 때)</span></button>
+<button onclick="closeM('mSet');$('#recFile').click()">🤖 Claude 추천 불러오기</button>
+<button onclick="closeM('mSet');openFx()">💵 환율</button>
+<button onclick="closeM('mSet');openSync()">☁ 휴대폰·PC 연동</button>
+<button onclick="closeM('mSet');backup()">💾 백업 (파일로 저장)</button>
+<button onclick="closeM('mSet');$('#restoreFile').click()">♻ 백업에서 되살리기</button>
+<button onclick="closeM('mSet');openSettings()">⚙ 상한·채점 기준 설정</button>
+</div><div class="btns"><span class="sp"></span><button onclick="closeM('mSet')">닫기</button></div>`;
+  openM('mSet');
+}
+
+/* ---------- 상세 ---------- */
 function newStock(o){
   return Object.assign({key:'',name:'',code:'',market:'KR',cur:'KRW',qty:0,avg:null,price:null,pnl:null,ex:false,
     tier:'',tierWhy:'',tierLog:[],capOv:null,sector:'',sub:'',sc:{},per:null,pbr:null,eps:null,perLow:null,perHigh:null,lvl:'auto',
-    report:'',reason:'',risk:'',broken:false,brokenWhy:'',simN:1,addedAt:nowStr()},o||{});
+    report:'',reason:'',risk:'',broken:false,brokenWhy:'',addedAt:nowStr()},o||{});
 }
-let curKey=null;
+let curKey=null, simN=1;
+function recBox(s){
+  const r=s.rec; if(!r) return '<div class="recbox">🤖 Claude 추천 없음 — ☰ 메뉴 → 📤 종목 목록 내보내기 후 Claude에게 "GO ETF 추천해줘"라고 하면 근거·출처와 함께 넣어 드려요.</div>';
+  const m=D.set.scoreMax;
+  const sc=Object.keys(m).map(k=>`${SC_NAMES[k]} <b>${r.sc&&r.sc[k]!=null?r.sc[k]:'정보 부족'}</b>/${m[k]}${r.why&&r.why[k]?' — '+esc(r.why[k]):''}`).join('<br>');
+  return `<div class="recbox">🤖 <b>Claude 추천 (${esc(r.at||'')} 기준, 참고용)</b><br>
+${sc}<br>합계 <b>${r.total??'정보 부족'}</b> → 추천 티어 <b>${esc(r.tier||'정보 부족')}</b>
+${r.lvl?`<br>가격 수준 <b>${esc(r.lvl)}</b>${r.lvlWhy?' — '+esc(r.lvlWhy):''}`:''}
+${r.unknown&&r.unknown.length?`<br>⚠ 확인 못 한 것: ${r.unknown.map(esc).join(', ')}`:''}
+${r.src&&r.src.length?`<br><span class="sm">출처: ${r.src.map(esc).join(' · ')}</span>`:''}
+<br><button style="margin-top:8px" onclick="useRec()">추천 점수·지표를 아래 칸에 채우기</button> <span class="sm">(티어는 직접 고르세요)</span></div>`;
+}
+function useRec(){
+  const r=D.stocks[curKey]&&D.stocks[curKey].rec; if(!r) return;
+  for(const k in D.set.scoreMax) if(r.sc&&r.sc[k]!=null) $('#d_sc_'+k).value=r.sc[k];
+  ['per','pbr','eps','perLow','perHigh'].forEach(k=>{if(r[k]!=null)$('#d_'+k).value=r[k]});
+  if(r.sector&&!$('#d_sector').value) $('#d_sector').value=r.sector;
+  if(r.sub&&!$('#d_sub').value) $('#d_sub').value=r.sub;
+  scoreLive(); toast('채웠어요. 확인 후 저장을 누르세요');
+}
 function openDetail(key){
-  curKey=key;
+  curKey=key; simN=1;
   const s=key?D.stocks[key]:newStock();
   const m=D.set.scoreMax;
   const v=x=>x==null?'':esc(x);
   const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(([a,b])=>`<option value="${a}"${a===cur?' selected':''}>${b}</option>`).join('')}</select>`;
+  compute();
   $('#detailBox').innerHTML=`
-<h3>${key?esc(s.name):'➕ 새 종목 추가'}</h3>
-<fieldset><legend>기본</legend><div class="grid">
+<h3>${key?esc(s.name):'➕ 새 종목'}</h3>
+${key?`<div class="sm">${s.market==='US'?'🇺🇸 미국':'🇰🇷 국내'} · ${esc(s.code||'')} · ${tierBadge(s.tier)} ${s._main?'<span class="b main">주력</span>':''}</div>
+<span class="st ${s._st[0]}">${s._st[1]}</span>
+<div class="sect"><h4>🧮 매수 계산</h4><div class="calc">
+<div class="row">몇 주 살까? <span class="step"><button onclick="simStep(-1)">−</button><input id="simN" type="number" min="1" value="1" oninput="simCalc()"><button onclick="simStep(1)">+</button></span></div>
+<div class="kv" id="simOut"></div></div></div>`:''}
+
+<div class="sect"><h4>🏷 티어 (내가 결정)</h4>
+${key?recBox(s):''}
+<div class="grid">
+${Object.keys(m).map(k=>`<label>${SC_NAMES[k]} (0~${m[k]})<input id="d_sc_${k}" type="number" min="0" max="${m[k]}" value="${v(s.sc&&s.sc[k])}" oninput="scoreLive()"></label>`).join('')}
+<label class="full">점수 합계 → 기준표 티어<b id="d_sc_total" style="font-size:16px;color:var(--ink)"></b></label>
+<label>최종 티어${sel('d_tier',[['','미정'],['A','A (상한 '+D.set.caps.A+'%)'],['B','B ('+D.set.caps.B+'%)'],['C','C ('+D.set.caps.C+'%)'],['D','D ('+D.set.caps.D+'%)'],['X','제외 (산업 전망 나쁨)']],s.tier)}</label>
+<label>개별 상한 % <span>(비우면 티어 기본, 최대 5)</span><input id="d_capOv" type="number" step="0.1" min="0" max="5" value="${v(s.capOv)}"></label>
+<label class="full">티어 이유<textarea id="d_tierWhy" rows="2">${v(s.tierWhy)}</textarea></label>
+<label class="full">티어를 바꿨다면 → 바꾼 이유 (필수)<textarea id="d_tierChg" rows="2" placeholder="티어를 바꿀 때만"></textarea></label>
+</div>
+<details style="margin-top:8px"><summary class="sm">변경 이력 ${(s.tierLog||[]).length}건</summary><div class="log">${(s.tierLog||[]).slice().reverse().map(x=>`${esc(x.at)} : ${esc(TIER_NAME[x.from]??x.from)} → <b>${esc(TIER_NAME[x.to]??x.to)}</b> (점수 ${x.score??'모름'}) — ${esc(x.why)}`).join('<br>')||'없음'}</div></details>
+</div>
+
+<div class="sect"><h4>💰 가격 수준 <span class="sm">(티어와 별개)</span></h4><div class="grid">
+<label>PER<input id="d_per" type="number" step="any" value="${v(s.per)}" placeholder="비우면 현재가÷EPS"></label>
+<label>PBR<input id="d_pbr" type="number" step="any" value="${v(s.pbr)}"></label>
+<label>EPS <span>(현재가와 같은 통화)</span><input id="d_eps" type="number" step="any" value="${v(s.eps)}"></label>
+<label>직접 판단${sel('d_lvl',[['auto','자동 (PER 기준)'],['낮음','낮음'],['보통','보통'],['높음','높음']],s.lvl||'auto')}</label>
+<label>PER 이하면 '낮음'<input id="d_perLow" type="number" step="any" value="${v(s.perLow)}"></label>
+<label>PER 이상이면 '높음'<input id="d_perHigh" type="number" step="any" value="${v(s.perHigh)}"></label>
+<label class="full">지금 판단: <b style="color:var(--ink);font-size:15px">${esc(priceLevel(s))}</b></label>
+</div></div>
+
+<div class="sect"><h4>📝 메모</h4><div class="grid">
+<label class="full">매수 이유<textarea id="d_reason" rows="2">${v(s.reason)}</textarea></label>
+<label class="full">위험 요인<textarea id="d_risk" rows="2">${v(s.risk)}</textarea></label>
+<label class="full">레포트 요약<textarea id="d_report" rows="3">${v(s.report)}</textarea></label>
+<label>산 이유가 깨졌나?<select id="d_broken"><option value="0">아니오 (계속 모음)</option><option value="1"${s.broken?' selected':''}>예 → 매수 중단</option></select></label>
+<label>깨진 이유<input id="d_brokenWhy" value="${v(s.brokenWhy)}"></label>
+</div></div>
+
+<div class="sect"><h4>🏭 섹터 <span class="sm">(매출이 가장 큰 사업 기준)</span></h4><div class="grid">
+<label>섹터<input id="d_sector" list="dlSector" value="${v(s.sector)}" oninput="subList()"></label>
+<label>세부 <span>(반도체: 칩·설계·장비·소재·부품)</span><input id="d_sub" list="dlSub" value="${v(s.sub)}" onfocus="subList()"></label>
+</div></div>
+
+<details class="sect" ${key?'':'open'}><summary><b>⚙ 기본 정보</b> <span class="sm">(엑셀 다시 올리면 수량·단가·현재가만 바뀌고 나머지는 그대로)</span></summary><div class="grid" style="margin-top:10px">
 <label>종목명<input id="d_name" value="${v(s.name)}"></label>
-<label>종목코드 / 티커<input id="d_code" value="${v(s.code)}" ${key?'disabled':''}></label>
+<label>코드 / 티커<input id="d_code" value="${v(s.code)}" ${key?'disabled':''}></label>
 <label>시장${sel('d_market',[['KR','🇰🇷 국내'],['US','🇺🇸 미국']],s.market)}</label>
 <label>가격 통화${sel('d_cur',[['KRW','원'],['USD','달러']],s.cur)}</label>
 <label>보유 수량<input id="d_qty" type="number" value="${v(s.qty)}"></label>
 <label>평균단가<input id="d_avg" type="number" step="any" value="${v(s.avg)}"></label>
 <label>현재가<input id="d_price" type="number" step="any" value="${v(s.price)}"></label>
-<label>ETF·현금이라 제외<select id="d_ex"><option value="0">아니오</option><option value="1"${s.ex?' selected':''}>예 (비중 계산 제외)</option></select></label>
-</div><p class="sm">엑셀을 다시 올리면 수량·평균단가·현재가만 새로 바뀌고, 아래 메모·티어·섹터는 그대로 남아요.</p></fieldset>
-
-<fieldset><legend>티어 채점 (점수는 참고, 최종 티어는 내가 결정)</legend><div class="grid">
-${Object.keys(m).map(k=>`<label>${SC_NAMES[k]} (0~${m[k]})<input id="d_sc_${k}" type="number" min="0" max="${m[k]}" value="${v(s.sc&&s.sc[k])}" oninput="scoreLive()"></label>`).join('')}
-<label class="w2">합계 / 점수로 본 티어<b id="d_sc_total" style="font-size:16px"></b></label>
-<label>최종 티어 (내가 결정)${sel('d_tier',[['','미정'],['A','A'],['B','B'],['C','C'],['D','D'],['X','제외 (산업 전망 나쁨)']],s.tier)}</label>
-<label>개별 상한 % (비우면 티어 기본)<input id="d_capOv" type="number" step="0.1" min="0" max="5" value="${v(s.capOv)}"></label>
-<label class="w2">티어 이유 (지금)<textarea id="d_tierWhy" rows="2">${v(s.tierWhy)}</textarea></label>
-<label class="w2">티어를 바꾸면 → 바꾼 이유 (필수)<textarea id="d_tierChg" rows="2" placeholder="티어를 바꿀 때만 적으세요"></textarea></label>
-<label class="w4">변경 이력<div class="log">${(s.tierLog||[]).slice().reverse().map(x=>`${esc(x.at)} : ${esc(TIER_NAME[x.from]??x.from)} → <b>${esc(TIER_NAME[x.to]??x.to)}</b> (점수 ${x.score??'모름'}) — ${esc(x.why)}`).join('<br>')||'없음'}</div></label>
-</div></fieldset>
-
-<fieldset><legend>섹터 (매출이 가장 큰 사업 기준)</legend><div class="grid">
-<label>섹터<input id="d_sector" list="dlSector" value="${v(s.sector)}" oninput="subList()"></label>
-<label>세부분류<input id="d_sub" list="dlSub" value="${v(s.sub)}" onfocus="subList()"></label>
-<label class="w2 sm">예) 반도체 → 칩 / 설계 / 장비 / 소재 / 부품. 모르면 비워 두면 '모름'으로 보여요.</label>
-</div></fieldset>
-
-<fieldset><legend>가격 수준 (티어와 별개)</legend><div class="grid">
-<label>PER<input id="d_per" type="number" step="any" value="${v(s.per)}" placeholder="비우면 현재가÷EPS"></label>
-<label>PBR<input id="d_pbr" type="number" step="any" value="${v(s.pbr)}"></label>
-<label>EPS (현재가와 같은 통화)<input id="d_eps" type="number" step="any" value="${v(s.eps)}"></label>
-<label>직접 판단${sel('d_lvl',[['auto','자동 (내 PER 기준)'],['낮음','낮음'],['보통','보통'],['높음','높음']],s.lvl||'auto')}</label>
-<label>내 기준: PER 이하면 '낮음'<input id="d_perLow" type="number" step="any" value="${v(s.perLow)}"></label>
-<label>내 기준: PER 이상이면 '높음'<input id="d_perHigh" type="number" step="any" value="${v(s.perHigh)}"></label>
-<label class="w2">지금 판단<b>${esc(priceLevel(s))}</b><span class="sm">EPS가 0 이하(적자)면 '판단 불가'</span></label>
-</div></fieldset>
-
-<fieldset><legend>메모</legend><div class="grid">
-<label class="w4">레포트 요약<textarea id="d_report" rows="3">${v(s.report)}</textarea></label>
-<label class="w2">매수 이유<textarea id="d_reason" rows="3">${v(s.reason)}</textarea></label>
-<label class="w2">위험 요인<textarea id="d_risk" rows="3">${v(s.risk)}</textarea></label>
-<label>산 이유가 깨졌나?<select id="d_broken"><option value="0">아니오 (계속 모음)</option><option value="1"${s.broken?' selected':''}>예 → 매수 중단</option></select></label>
-<label class="w4" style="grid-column:2/span 3">깨진 이유<input id="d_brokenWhy" value="${v(s.brokenWhy)}"></label>
-</div></fieldset>
-<div class="btns">${key?`<button class="d" onclick="delStock()">🗑 삭제</button>`:''}<span style="flex:1"></span><button onclick="closeM('mDetail')">닫기</button><button class="p" onclick="saveDetail()">저장</button></div>`;
-  $('#mDetail').classList.add('on');
-  scoreLive();
+<label>ETF·현금이라 제외<select id="d_ex"><option value="0">아니오</option><option value="1"${s.ex?' selected':''}>예</option></select></label>
+</div></details>
+<div class="btns">${key?`<button class="d" onclick="delStock()">삭제</button>`:''}<span class="sp"></span><button onclick="closeM('mDetail')">닫기</button><button class="p" onclick="saveDetail()">저장</button></div>`;
+  openM('mDetail');
+  scoreLive(); if(key) simCalc();
+}
+function simStep(d){const i=$('#simN');i.value=Math.max(1,(parseInt(i.value)||1)+d);simCalc()}
+function simCalc(){
+  const s=D.stocks[curKey]; if(!s) return;
+  const r=compute(); const n=Math.max(1,parseInt($('#simN').value)||1);
+  const out=[];
+  if(!r.ok||s._pk==null){ $('#simOut').innerHTML='<span>계산</span><b>모름 (가격·환율 필요)</b>'; return; }
+  const after=Calc.after(s._v,r.T,s._pk,n);
+  out.push(['지금 비중',pct(s._w)]);
+  out.push([n+'주 사면',`<b>${pct(after)}</b> ${s._cap!=null&&after>s._cap/100+1e-12?'<span style="color:var(--stop)">⚠ 상한 넘음</span>':''}`]);
+  out.push(['필요 금액',won(n*s._pk)]);
+  out.push(['상한까지',s._max==null?'모름 (티어 미정)':'<b>'+s._max+'주</b> (상한 '+s._cap+'%)']);
+  $('#simOut').innerHTML=out.map(([a,b])=>`<span>${a}</span><div>${b}</div>`).join('');
 }
 function scoreLive(){
   const sc={};for(const k in D.set.scoreMax) sc[k]=$('#d_sc_'+k).value;
   const t=Calc.score(sc,D.set.scoreMax),sg=Calc.suggest(t,D.set.cut);
-  $('#d_sc_total').innerHTML=t==null?'채점 안 함 (4개 다 넣으면 계산)':t+'점 → '+tierBadge(sg);
+  $('#d_sc_total').innerHTML=t==null?'4칸을 다 넣으면 계산돼요':t+'점 → '+tierBadge(sg);
 }
 function subList(){const sct=$('#d_sector').value.trim();const set=new Set(SUBS[sct]||[]);Object.values(D.stocks).forEach(s=>s.sector===sct&&s.sub&&set.add(s.sub));$('#dlSub').innerHTML=[...set].map(x=>`<option value="${esc(x)}">`).join('')}
-function closeM(id){$('#'+id).classList.remove('on')}
 function makeKey(market,code,name){return market+':'+(code||name)}
 function normCode(c,market){
   c=String(c??'').trim();
@@ -513,7 +615,7 @@ function saveDetail(){
   const s=isNew?newStock():D.stocks[curKey];
   const name=g('d_name').trim(); if(!name){toast('종목명을 넣어 주세요');return}
   const capOv=num(g('d_capOv'));
-  if(capOv!=null&&(capOv<0||capOv>MAX_CAP)){toast('상한은 0~5%까지만 됩니다');return}
+  if(capOv!=null&&(capOv<0||capOv>MAX_CAP)){toast('상한은 0~5%까지만 돼요');return}
   const nt=g('d_tier');
   if(nt!==(s.tier||'')){
     const why=g('d_tierChg').trim();
@@ -523,17 +625,14 @@ function saveDetail(){
     s.tierLog.push({at:nowStr(),from:s.tier||'',to:nt,score:Calc.score(sc,D.set.scoreMax),why});
     s.tier=nt;
   }
-  s.name=name;
-  s.market=g('d_market'); s.cur=g('d_cur');
+  s.name=name; s.market=g('d_market'); s.cur=g('d_cur');
   s.qty=num(g('d_qty'))||0; s.avg=num(g('d_avg')); s.price=num(g('d_price'));
-  s.ex=g('d_ex')==='1';
-  s.capOv=capOv; s.tierWhy=g('d_tierWhy');
+  s.ex=g('d_ex')==='1'; s.capOv=capOv; s.tierWhy=g('d_tierWhy');
   s.sc={};for(const k in D.set.scoreMax) s.sc[k]=num(g('d_sc_'+k));
   s.sector=g('d_sector').trim(); s.sub=g('d_sub').trim();
   ['per','pbr','eps','perLow','perHigh'].forEach(k=>s[k]=num(g('d_'+k)));
   s.lvl=g('d_lvl'); s.report=g('d_report'); s.reason=g('d_reason'); s.risk=g('d_risk');
-  s.broken=g('d_broken')==='1'; s.brokenWhy=g('d_brokenWhy');
-  s.updAt=nowStr();
+  s.broken=g('d_broken')==='1'; s.brokenWhy=g('d_brokenWhy'); s.updAt=nowStr();
   if(isNew){
     s.code=normCode(g('d_code'),s.market);
     s.key=makeKey(s.market,s.code,s.name);
@@ -552,31 +651,54 @@ async function delStock(){
 /* ---------- 설정 ---------- */
 function openSettings(){
   const S=D.set;
-  $('#setBox').innerHTML=`<h3>⚙ 설정</h3>
-<fieldset><legend>티어별 상한 % (최대 5%)</legend><div class="grid">
+  $('#setBox').innerHTML=`<h3>⚙ 기준 설정</h3>
+<div class="sect"><h4>티어별 상한 % (최대 5%)</h4><div class="grid">
 ${['A','B','C','D'].map(t=>`<label>${t}<input id="s_cap_${t}" type="number" step="0.1" min="0" max="5" value="${S.caps[t]}"></label>`).join('')}
 <label>'주력' 기준 %<input id="s_main" type="number" step="0.1" value="${S.mainTh}"></label>
-<label class="w2 sm">'제외' 티어는 상한 0% (매수 안 함)</label>
-</div></fieldset>
-<fieldset><legend>채점 배점 (합 100 권장)</legend><div class="grid">
-${Object.keys(S.scoreMax).map(k=>`<label>${SC_NAMES[k]}<input id="s_max_${k}" type="number" value="${S.scoreMax[k]}"></label>`).join('')}
-</div></fieldset>
-<fieldset><legend>점수 → 티어 기준</legend><div class="grid">
-${['A','B','C'].map(t=>`<label>${t} : 몇 점 이상<input id="s_cut_${t}" type="number" value="${S.cut[t]}"></label>`).join('')}
-<label class="sm">그 아래는 D</label>
-</div></fieldset>
-<div class="btns"><button onclick="closeM('mSet')">닫기</button><button class="p" onclick="saveSettings()">저장</button></div>`;
-  $('#mSet').classList.add('on');
+<label class="sm">'제외'는 상한 0% (매수 안 함)</label></div></div>
+<div class="sect"><h4>채점 배점</h4><div class="grid">
+${Object.keys(S.scoreMax).map(k=>`<label>${SC_NAMES[k]}<input id="s_max_${k}" type="number" value="${S.scoreMax[k]}"></label>`).join('')}</div></div>
+<div class="sect"><h4>점수 → 티어</h4><div class="grid">
+${['A','B','C'].map(t=>`<label>${t}: 몇 점 이상<input id="s_cut_${t}" type="number" value="${S.cut[t]}"></label>`).join('')}<label class="sm">그 아래는 D</label></div></div>
+<div class="btns"><span class="sp"></span><button onclick="closeM('mSet')">닫기</button><button class="p" onclick="saveSettings()">저장</button></div>`;
+  openM('mSet');
 }
 function saveSettings(){
   const caps={};
-  for(const t of ['A','B','C','D']){const v=num($('#s_cap_'+t).value);if(v==null||v<0||v>MAX_CAP){toast(t+' 상한은 0~5% 사이로 넣어 주세요');return}caps[t]=v}
+  for(const t of ['A','B','C','D']){const v=num($('#s_cap_'+t).value);if(v==null||v<0||v>MAX_CAP){toast(t+' 상한은 0~5% 사이로');return}caps[t]=v}
   const sm={};for(const k in D.set.scoreMax){const v=num($('#s_max_'+k).value);if(v==null||v<0){toast('배점을 확인해 주세요');return}sm[k]=v}
   const cut={};for(const t of ['A','B','C']){const v=num($('#s_cut_'+t).value);if(v==null){toast('티어 기준을 확인해 주세요');return}cut[t]=v}
   if(!(cut.A>cut.B&&cut.B>cut.C)){toast('A > B > C 순서로 넣어 주세요');return}
   D.set={caps,mainTh:num($('#s_main').value)??2,scoreMax:sm,cut};
-  save();closeM('mSet');render();toast('설정 저장');
+  save();closeM('mSet');render();toast('저장했어요');
 }
+
+/* ---------- Claude 추천 주고받기 ---------- */
+function download(name,obj){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));a.download=name;a.click();
+}
+function exportList(){
+  const items=Object.values(D.stocks).filter(s=>!s.ex).map(s=>({key:s.key,name:s.name,code:s.code,market:s.market,cur:s.cur,price:s.price,qty:s.qty,sector:s.sector||'',sub:s.sub||''}));
+  if(!items.length){toast('종목이 없어요');return}
+  download('GO_ETF_종목목록_'+today().replace(/-/g,'').slice(2)+'.json',{at:nowStr(),items});
+  toast('다운로드 폴더에 저장했어요. Claude에게 "GO ETF 추천해줘"라고 하세요');
+}
+// 추천 파일: {at, items:[{key|code|name, sc:{ind,comp,growth,fin}, why:{..}, total, tier, per,pbr,eps,perLow,perHigh, lvl, lvlWhy, sector, sub, src:[], unknown:[]}]}
+function applyRec(obj){
+  let n=0; const miss=[];
+  for(const it of (obj.items||[])){
+    const s=D.stocks[it.key]||Object.values(D.stocks).find(x=>(it.code&&x.code===it.code)||x.name===it.name);
+    if(!s){miss.push(it.name||it.code);continue}
+    s.rec=Object.assign({at:obj.at||today()},it); n++;
+  }
+  return {n,miss};
+}
+$('#recFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const r=applyRec(JSON.parse(await f.text()));save();render();toast('추천 '+r.n+'종목 불러옴'+(r.miss.length?' · 못 찾음: '+r.miss.join(', '):''))}
+  catch(err){toast('추천 파일을 못 읽었어요: '+err.message)}
+  e.target.value='';
+});
 
 /* ---------- 엑셀 가져오기 ---------- */
 const HDR={
@@ -637,10 +759,9 @@ function pickFile(market){const f=$('#xlsFile');f.value='';f.onchange=async()=>{
 function startImport(sheets,market,fname){
   let si=0,hi=-1;
   sheets.forEach((s,i)=>{const h=findHeader(s.rows);if(h>=0&&hi<0){si=i;hi=h}});
-  IMP={sheets,si,hi:Math.max(hi,0),market:market,usUnit:'USD',fname,found:hi>=0,inc:{}};
+  IMP={sheets,si,hi:Math.max(hi,0),market,usUnit:'USD',fname,found:hi>=0,inc:{}};
   IMP.map=guessMap(sheets[si].rows[IMP.hi]||[]);
-  renderImport();
-  $('#mImport').classList.add('on');
+  renderImport(); openM('mImport');
 }
 function impRows(){
   const rows=IMP.sheets[IMP.si].rows, m=IMP.map, out=[];
@@ -667,20 +788,20 @@ function renderImport(){
   const sh=IMP.sheets[IMP.si], hdr=sh.rows[IMP.hi]||[];
   const opt=f=>`<select onchange="IMP.map.${f}=+this.value;renderImport()"><option value="-1">(없음)</option>${hdr.map((h,i)=>`<option value="${i}"${IMP.map[f]===i?' selected':''}>${esc(h||('열'+(i+1)))}</option>`).join('')}</select>`;
   const rows=impRows();
-  $('#importBox').innerHTML=`<h3>📥 엑셀 형식 확인 — ${esc(IMP.fname)}</h3>
-${IMP.found?'':'<div class="warn">제목 줄(종목명·보유수량 등)을 자동으로 못 찾았어요. 아래에서 제목 줄 번호를 골라 주세요.</div>'}
-<div class="grid">
-<label>시트<select onchange="IMP.si=+this.value;IMP.hi=Math.max(findHeader(IMP.sheets[IMP.si].rows),0);IMP.map=guessMap(IMP.sheets[IMP.si].rows[IMP.hi]||[]);renderImport()">${IMP.sheets.map((s,i)=>`<option value="${i}"${i===IMP.si?' selected':''}>${esc(s.n)}</option>`).join('')}</select></label>
-<label>제목 줄 (몇 번째 줄)<input type="number" min="1" value="${IMP.hi+1}" onchange="IMP.hi=Math.max(0,this.value-1);IMP.map=guessMap(IMP.sheets[IMP.si].rows[IMP.hi]||[]);renderImport()"></label>
-<label>시장<select onchange="IMP.market=this.value;renderImport()"><option value="KR"${IMP.market==='KR'?' selected':''}>🇰🇷 국내</option><option value="US"${IMP.market==='US'?' selected':''}>🇺🇸 미국</option><option value="AUTO"${IMP.market==='AUTO'?' selected':''}>통화 열 보고 자동</option></select></label>
-<label>미국 종목 가격 단위<select onchange="IMP.usUnit=this.value;renderImport()"><option value="USD"${IMP.usUnit==='USD'?' selected':''}>달러 ($)</option><option value="KRW"${IMP.usUnit==='KRW'?' selected':''}>원화로 나옴</option></select></label>
-${Object.keys(HDR).map(f=>`<label>${FIELD_NAME[f]} 열${opt(f)}</label>`).join('')}
-</div>
-<p class="sm">✔ 표 숫자가 엑셀과 같은지 확인하세요. 체크를 빼면 ETF·현금처럼 비중 계산에서 빠집니다(다음에 올릴 때도 기억). 합계 줄은 자동으로 뺍니다.</p>
-<div class="prev"><table><tr><th>개별종목</th><th class="l">종목명</th><th class="l">코드</th><th>수량</th><th>평균단가</th><th>현재가</th><th>수익률</th><th class="l">자동 판단</th><th class="l">기존</th></tr>
-${rows.map(r=>`<tr><td><input type="checkbox" ${r.ex?'':'checked'} onchange="IMP.inc['${esc(r.key)}']=this.checked;renderImport()"></td><td class="l">${r.market==='US'?'🇺🇸':'🇰🇷'} ${esc(r.name)}</td><td class="l">${esc(r.code)}</td><td>${fmt(r.qty)}</td><td>${fmt(r.avg,r.cur==='USD'?2:0)}</td><td>${fmt(r.price,r.cur==='USD'?2:0)}${r.cur==='USD'?' $':''}</td><td>${r.pnl==null?'-':r.pnl+'%'}</td><td class="l">${r.auto||''}</td><td class="l">${D.stocks[r.key]?'있음(메모 유지)':'새 종목'}</td></tr>`).join('')||'<tr><td colspan="9">읽은 줄이 없어요. 제목 줄·열을 확인해 주세요.</td></tr>'}
+  $('#importBox').innerHTML=`<h3>📥 엑셀 확인</h3><div class="sm">${esc(IMP.fname)}</div>
+${IMP.found?'':'<div class="warn">제목 줄(종목명·보유수량 등)을 자동으로 못 찾았어요. 아래 \'제목 줄\' 번호를 바꿔 보세요.</div>'}
+<p style="font-size:14px">✔ 아래 표 숫자가 <b>엑셀과 같은지</b> 보고 가져오기를 누르세요. 체크를 빼면 ETF·현금처럼 비중에서 빠져요(다음에도 기억).</p>
+<div class="prev"><table><tr><th>개별종목</th><th class="l">종목명</th><th class="l">코드</th><th>수량</th><th>평균단가</th><th>현재가</th><th class="l">자동 판단</th><th class="l">기존</th></tr>
+${rows.map(r=>`<tr><td><input type="checkbox" style="width:auto" ${r.ex?'':'checked'} onchange="IMP.inc['${esc(r.key)}']=this.checked;renderImport()"></td><td class="l">${r.market==='US'?'🇺🇸':'🇰🇷'} ${esc(r.name)}</td><td class="l">${esc(r.code)}</td><td>${fmt(r.qty)}</td><td>${fmt(r.avg,r.cur==='USD'?2:0)}</td><td>${fmt(r.price,r.cur==='USD'?2:0)}${r.cur==='USD'?' $':''}</td><td class="l">${r.auto||''}</td><td class="l">${D.stocks[r.key]?'있음(메모 유지)':'새 종목'}</td></tr>`).join('')||'<tr><td colspan="8" class="l">읽은 줄이 없어요. 아래 칸을 확인해 주세요.</td></tr>'}
 </table></div>
-<div class="btns"><button onclick="closeM('mImport')">취소</button><button class="p" onclick="doImport()">이대로 가져오기 (${rows.length}줄)</button></div>`;
+<details style="margin-top:10px"><summary class="sm">열이 잘못 잡혔으면 여기서 고치기</summary><div class="grid" style="margin-top:8px">
+<label>시트<select onchange="IMP.si=+this.value;IMP.hi=Math.max(findHeader(IMP.sheets[IMP.si].rows),0);IMP.map=guessMap(IMP.sheets[IMP.si].rows[IMP.hi]||[]);renderImport()">${IMP.sheets.map((s,i)=>`<option value="${i}"${i===IMP.si?' selected':''}>${esc(s.n)}</option>`).join('')}</select></label>
+<label>제목 줄 (몇 번째)<input type="number" min="1" value="${IMP.hi+1}" onchange="IMP.hi=Math.max(0,this.value-1);IMP.map=guessMap(IMP.sheets[IMP.si].rows[IMP.hi]||[]);renderImport()"></label>
+<label>시장<select onchange="IMP.market=this.value;renderImport()"><option value="KR"${IMP.market==='KR'?' selected':''}>🇰🇷 국내</option><option value="US"${IMP.market==='US'?' selected':''}>🇺🇸 미국</option><option value="AUTO"${IMP.market==='AUTO'?' selected':''}>통화 열 보고 자동</option></select></label>
+<label>미국 가격 단위<select onchange="IMP.usUnit=this.value;renderImport()"><option value="USD"${IMP.usUnit==='USD'?' selected':''}>달러</option><option value="KRW"${IMP.usUnit==='KRW'?' selected':''}>원화로 나옴</option></select></label>
+${Object.keys(HDR).map(f=>`<label>${FIELD_NAME[f]} 열${opt(f)}</label>`).join('')}
+</div></details>
+<div class="btns"><span class="sp"></span><button onclick="closeM('mImport')">취소</button><button class="p" onclick="doImport()">가져오기 (${rows.length}줄)</button></div>`;
 }
 function applyImport(rows,markets){
   const seen=new Set(),res={add:0,upd:0,gone:0};
@@ -704,18 +825,15 @@ function doImport(){
   const rows=impRows();
   if(!rows.length){toast('가져올 줄이 없어요');return}
   const bad=rows.filter(r=>r.qty==null).length;
-  const markets=new Set(rows.map(r=>r.market));
-  const res=applyImport(rows,markets);
+  const res=applyImport(rows,new Set(rows.map(r=>r.market)));
   save();closeM('mImport');render();
-  toast(`가져옴: 새 종목 ${res.add} · 갱신 ${res.upd} · 엑셀에 없어진 것 ${res.gone}${bad?' · 수량 모름 '+bad+'줄 건너뜀':''}`);
+  toast(`새 종목 ${res.add} · 갱신 ${res.upd} · 엑셀에 없어진 것 ${res.gone}${bad?' · 수량 모름 '+bad+'줄 건너뜀':''}`);
 }
 
 /* ---------- 백업 / 복원 ---------- */
 function backup(){
   D.backupAt=nowStr();save();
-  const blob=new Blob([JSON.stringify(D,null,1)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='내ETF_백업_'+nowStr().replace(/[-: ]/g,'').slice(2)+'.json';a.click();
+  download('GO_ETF_백업_'+nowStr().replace(/[-: ]/g,'').slice(2)+'.json',JSON.parse(ser(D)));
   render();toast('백업 파일을 다운로드 폴더에 저장했어요');
 }
 $('#restoreFile').addEventListener('change',async e=>{
@@ -724,20 +842,20 @@ $('#restoreFile').addEventListener('change',async e=>{
     const d=JSON.parse(await f.text());
     if(!d||!d.stocks) throw new Error('백업 파일이 아니에요');
     if(!await ask(`${f.name}\n종목 ${Object.keys(d.stocks).length}개로 되돌릴까요? 지금 데이터는 덮어씁니다.`))return;
-    localStorage.setItem(KEY+'_before_restore',JSON.stringify(D));
-    D=fix(d);save();render();toast('복원했어요');
+    localStorage.setItem(KEY+'_before_restore',ser(D));
+    D=fix(d);save();render();toast('되살렸어요');
   }catch(err){toast('복원 실패: '+err.message)}
   e.target.value='';
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on'))});
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on')}));
 
 render();
-if(!SELFTEST){ if(syncPw){syncShow('');pull(true)} }
+if(!SELFTEST){ syncShow('연동됨'); if(syncPw) pull(); autoFx(); }
 
 /* ---------- 자체 검증 (#selftest 로 열 때만, 데이터 안 건드림) ---------- */
 if(SELFTEST){
   const out=[];const ok=(name,a,b)=>{const p=typeof b==='number'?Math.abs(a-b)<1e-6:a===b;out.push((p?'PASS ':'FAIL ')+name+' = '+a+(p?'':' (기대 '+b+')'))};
-  // 예시: 총액 1,000만, 내 종목 20만(2%), 1주 5만원, 상한 3%
   ok('1주 후 비중%',+(Calc.after(200000,10000000,50000,1)*100).toFixed(4),2.4876);
   ok('상한까지 주수',Calc.maxN(200000,10000000,50000,0.03),2);
   ok('2주 후 비중%',+(Calc.after(200000,10000000,50000,2)*100).toFixed(4),2.9703);
@@ -750,10 +868,21 @@ if(SELFTEST){
   ok('64점→C',Calc.suggest(64,DEF_SET.cut),'C');
   ok('49점→D',Calc.suggest(49,DEF_SET.cut),'D');
   ok('채점 빠지면 모름',Calc.score({ind:25},DEF_SET.scoreMax),null);
-  D.set.caps.A=5; ok('개별 상한 9% 넣어도 5%',capOf({tier:'A',capOv:9}),5);
+  ok('개별 상한 9% 넣어도 5%',capOf({tier:'A',capOv:9}),5);
   ok('적자 가격판단',priceLevel({eps:-100,price:1000}),'판단 불가(적자)');
   ok('PER 자동 보통',priceLevel({eps:5000,price:60000,perLow:10,perHigh:15}),'보통 (PER 12.0)');
-  // 엑셀 형식 테스트
+  // 환율 대조
+  const f1=fxCheck({v:1335.52,at:'2026-11-29',src:'A'},{v:1334.9,at:'2026-11-27',src:'B'});
+  ok('환율 두 곳 대조 OK',f1.v===1335.52&&!f1.warn,true);
+  const f2=fxCheck({v:1400,at:'x',src:'A'},{v:1300,at:'y',src:'B'});
+  ok('환율 1% 넘게 다르면 경고',!!f2.warn,true);
+  ok('환율 둘 다 실패면 모름',fxCheck(null,null).ok,false);
+  // 상태 표시
+  const S0={tier:'B',qty:4,_w:0.02,_pk:50000,_max:2};
+  ok('상태: 더 살 수 있음',status(S0,0.03)[1],'🟢 2주 더 살 수 있음');
+  ok('상태: 상한 도달',status({tier:'B',qty:6,_w:0.03,_pk:50000,_max:0},0.03)[0],'stop');
+  ok('상태: 이유 깨짐 우선',status({tier:'A',broken:true,_w:0.01},0.05)[1],'⛔ 매수 중단 · 산 이유 깨짐');
+  // 엑셀 형식
   const aoa=[['계좌평가현황'],[''],['종목명','종목코드','보유수량','매입가','현재가','평가금액','수익률','주문가능수량'],
     ['삼성전자','A005930','10','70,000','50,000','500,000','-28.57%','10'],
     ['KODEX 200','A069500','5','30,000','31,000','155,000','3.33%','5'],
@@ -770,13 +899,17 @@ if(SELFTEST){
   ok('삼성 포함',rr[0].ex,false);
   ok('KODEX 제외',rr[1].ex,true);
   ok('예수금 제외',rr[2].ex,true);
-  // 메모 유지 테스트
   D.stocks={'KR:005930':newStock({key:'KR:005930',name:'삼성전자',code:'005930',qty:5,price:60000,reason:'메모유지',tier:'A',fromExcel:true}),
             'KR:000660':newStock({key:'KR:000660',name:'SK하이닉스',code:'000660',qty:3,price:100000,fromExcel:true})};
-  const res=applyImport(rr.filter(r=>r.qty!=null),new Set(['KR']));
+  applyImport(rr.filter(r=>r.qty!=null),new Set(['KR']));
   ok('재업로드 수량',D.stocks['KR:005930'].qty,10);
   ok('재업로드 메모 유지',D.stocks['KR:005930'].reason,'메모유지');
   ok('엑셀에 없는 종목 수량 0',D.stocks['KR:000660'].qty,0);
+  // 추천 불러오기
+  const ar=applyRec({at:'2026-11-30',items:[{code:'005930',tier:'B',sc:{ind:25}},{name:'없는종목'}]});
+  ok('추천 붙음',D.stocks['KR:005930'].rec.tier,'B');
+  ok('추천이 내 티어 안 바꿈',D.stocks['KR:005930'].tier,'A');
+  ok('못 찾은 추천',ar.miss.join(),'없는종목');
   (async()=>{
     const c=await encData({stocks:{a:{name:'삼성',_v:1}}},'pw123456');
     ok('암호문에 글자 안 보임',c.includes('삼성'),false);
