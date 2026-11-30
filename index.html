@@ -857,7 +857,8 @@ function planBuys(budget){
   const buys=st.filter(x=>x.n>0).map(x=>({key:x.s.key,name:x.s.name,tier:effTier(x.s),n:x.n,amt:x.n*x.s._pk,w0:(x.s._v||0)/T,w1:x.v/T,cap:x.cap,first:x.first}));
   buys.sort((a,b)=>ord.indexOf(a.tier)-ord.indexOf(b.tier)||b.amt-a.amt);
   const skip=r.act.filter(s=>!(s._pk>0)||!ord.includes(effTier(s)||'?')||s.broken).length;
-  return {buys,spent:budget-left,left,T,skip};
+  const cant=st.filter(x=>x.n===0&&!(x.s.qty>0)).map(x=>x.s.name+' (1주 '+won(x.s._pk)+' > 상한 '+won(x.cap*T)+')');
+  return {buys,spent:budget-left,left,T,skip,cant};
 }
 function openSim(){
   const r=compute();
@@ -874,7 +875,7 @@ function runSim(){
 <div class="sm">총자산 ${won(p.T)} 기준${p.skip?` · 티어 미정·제외·가격 모름 ${p.skip}종목은 뺌`:''}</div></div>
 <div class="prev" style="margin-top:8px"><table><tr><th class="l">종목</th><th>티어</th><th>살 주수</th><th>금액</th><th>비중 (지금→후)</th><th>상한</th></tr>
 ${p.buys.map(x=>`<tr><td class="l">${esc(x.name)}${x.first?' 🪖':''}</td><td>${tierBadge(x.tier)}</td><td><b>${x.n}주</b></td><td>${won(x.amt)}</td><td>${pct(x.w0,1)} → <b>${pct(x.w1,1)}</b></td><td>${(x.cap*100).toFixed(0)}%</td></tr>`).join('')||'<tr><td class="l" colspan="6">살 수 있는 종목이 없어요 (예산·상한 확인)</td></tr>'}</table></div>
-<p class="sm">🪖 = 보초병(처음 1주). 가격은 GO에 저장된 현재가 기준이라 실제 주문 가격과 다를 수 있어요.</p>`;
+${p.cant&&p.cant.length?`<div class="warn">1주만 사도 상한을 넘어 못 산 종목: ${p.cant.map(esc).join(', ')}<br><span class="sm">총자산이 커지면 살 수 있어요.</span></div>`:''}<p class="sm">🪖 = 보초병(처음 1주). 가격은 GO에 저장된 현재가 기준이라 실제 주문 가격과 다를 수 있어요.</p>`;
 }
 // 직접 산 것 기록: 수량 += n, 평균단가 다시 계산, (원하면) 예수금에서 뺌, 매수 기록 남김. 성과 지수는 안 건드림(가격 변화 아님)
 function recordBuy(){
