@@ -271,10 +271,50 @@ async function pull(){
       D=fix(remote); D.syncAt=rAt; store(); render(); syncShow('연동됨');
     } else if(lAt>rAt){ await push(); }
     else syncShow('연동됨');
+    await pullRec();
   }catch(err){
     if(err.name==='OperationError'){ syncPw=null; localStorage.removeItem(PW_KEY); sessionStorage.removeItem(PW_KEY); syncShow(''); toast('데이터를 못 열었어요. 이름·비밀번호를 다시 넣어 주세요'); }
     else syncShow('연결 안 됨');
   } finally {busy=false}
+}
+/* ---------- PC 추천 도우미가 남긴 '추천 칸' 읽기 (사장님 데이터와 따로, 같은 비밀번호) ---------- */
+let syncRid='';
+async function pullRec(){
+  if(!syncPw) return;
+  if(!syncRid) syncRid=await makeId(syncName+'#rec',syncPw);
+  const e=await (await fetch(SYNC_URL+'?id='+syncRid+'&t='+Date.now())).json();
+  if(!e.ok||!e.value) return;
+  const RD=await decData(e.value,syncPw);
+  if(mergeRec(RD)){ save(); render(); }
+}
+const gradeOf=r=>{const g=String((r&&(r.grade||r.tier))||'').toUpperCase().replace(/\s*(OR|~|,)\s*/g,'/');return /^[SABCD](\/[SABCD])?$/.test(g)?g:''};
+const lowTier=g=>g?g.split('/').sort((a,b)=>'SABCD'.indexOf(b)-'SABCD'.indexOf(a))[0]:'';
+// 새 추천: 처음이면 바로 붙이고, 등급이 바뀐 점검 결과는 🔔 확인 대기(recNew), 같으면 '유지'로 조용히 갱신
+function mergeRec(RD){
+  let ch=false;
+  for(const [k,it] of Object.entries((RD&&RD.items)||{})){
+    const s=D.stocks[k]; if(!s||!it||!it.at) continue;
+    if(!s.rec){ s.rec=it; ch=true; if(!s.sector&&it.sector)s.sector=it.sector; if(!s.sub&&it.sub)s.sub=it.sub; continue; }
+    if(it.at<=String(s.rec.at||'')||it.at===s.recSeen||(s.recNew&&s.recNew.at===it.at)) continue;
+    if(gradeOf(it)===gradeOf(s.rec)){ s.rec=it; ch=true; }
+    else { s.recNew=it; ch=true; }
+  }
+  return ch;
+}
+function recAccept(ok){
+  const s=D.stocks[curKey]; if(!s||!s.recNew) return;
+  const n=s.recNew, before=effTier(s);
+  s.tierLog=s.tierLog||[];
+  if(ok){
+    if(s.tier) s.tier=lowTier(gradeOf(n));   // 직접 고른 티어였으면 새 등급으로
+    s.rec=n;
+    s.tierLog.push({at:nowStr(),from:before||'미정',to:effTier(s)||'미정',why:'🤖 조정 추천 OK — '+(n.reason||'')});
+  } else {
+    if(!s.tier) s.tier=before;   // 추천 따르던 종목은 지금 등급으로 고정
+    s.tierLog.push({at:nowStr(),from:before||'미정',to:before||'미정',why:'🤖 '+gradeOf(n)+' 조정 추천 → 그대로 둠'});
+  }
+  s.recSeen=n.at; delete s.recNew;
+  save(); closeM('mDetail'); render(); toast(ok?'등급을 바꿨어요':'그대로 뒀어요');
 }
 function openSync(){
   $('#setBox').innerHTML=`<h3>☁ 휴대폰·PC 연동</h3>
@@ -293,7 +333,7 @@ async function syncOn(){
   if(!name){toast('이름을 넣어 주세요');return}
   if(pw.length<6){toast('비밀번호는 6자 이상');return}
   syncShow('준비 중');
-  syncName=name; syncPw=pw; syncId=await makeId(name,pw);
+  syncName=name; syncPw=pw; syncId=await makeId(name,pw); syncRid='';
   ($('#pwRem').value==='1'?localStorage:sessionStorage).setItem(PW_KEY,JSON.stringify({n:name,p:pw,id:syncId}));
   closeM('mSet'); pull();
 }
@@ -427,6 +467,8 @@ function render(){
   $('#savedAt').textContent='이 기기에 자동 저장 · 마지막 '+(D.savedAt||'-')+' · 마지막 백업 '+(D.backupAt||'없음');
   // 경고
   const w=[];
+  const pend=r.act.filter(s=>s.recNew);
+  if(pend.length) w.push('🔔 등급 조정 추천 '+pend.length+'건: '+pend.map(s=>`<a href="#" onclick="openDetail('${esc(s.key)}');return false">${esc(s.name)} ${esc(effTier(s)||'미정')}→${esc(gradeOf(s.recNew))}</a>`).join(', '));
   if(r.missing.length) w.push('비중 계산 못 함 → 가격(또는 환율) 모름: '+r.missing.map(esc).join(', '));
   if(D.fxWarn) w.push('환율: '+esc(D.fxWarn));
   if(Object.keys(D.stocks).length){
@@ -469,7 +511,8 @@ function card(s){
 <div class="bar ${g}"><i style="width:${fill}%"></i>${cap?'<u style="left:80%"></u>':''}</div>
 <div class="barl"><span>${s.market==='US'?'🇺🇸':'🇰🇷'} ${fmt(s.qty||0)}주 · ${price}</span><span>${cap==null?'상한 모름':'상한 '+cap+'%'}</span></div>
 <span class="st ${g}">${s._st[1]}</span>
-${rg&&s.rec.reason?`<div class="meta" style="margin-top:6px;color:#4338ca">🤖 ${esc(s.rec.reason)}</div>`:''}
+${s.recNew?`<div class="meta" style="margin-top:6px;color:#b45309;font-weight:700">🔔 ${esc(effTier(s)||'미정')} → ${esc(gradeOf(s.recNew))} ${'SABCD'.indexOf(lowTier(gradeOf(s.recNew)))<'SABCD'.indexOf(effTier(s)||'D')?'상향':'하향'} 추천 · 눌러서 확인</div>`:''}
+${rg&&s.rec.reason?`<div class="meta" style="margin-top:6px;color:#4338ca">🤖 ${esc(s.rec.reason)}${s.rec.kind==='month'?' <span class="sm">('+esc(s.rec.at.slice(0,7))+' 점검)</span>':''}</div>`:''}
 <div class="meta" style="margin-top:6px">${s._v?won(s._v)+' · ':''}${esc(s.sector||'섹터 모름')}${s.sub?' / '+esc(s.sub):''}${s._a1!=null&&g==='ok'?' · 1주 사면 '+pct(s._a1):''}</div>
 </div>`;
 }
@@ -529,6 +572,11 @@ ${key?`<div class="sm">${s.market==='US'?'🇺🇸 미국':'🇰🇷 국내'} ·
 <div class="kv" id="simOut"></div></div></div>`:''}
 
 <div class="sect"><h4>🏷 티어</h4>
+${key&&s.recNew?`<div class="recbox" style="background:#fffbeb;border:2px solid #f59e0b">
+<div style="font-size:17px">🔔 <b>${esc(effTier(s)||'미정')} → ${esc(gradeOf(s.recNew))}</b> 조정 추천 <span class="sm">(${esc(s.recNew.at)} 점검)</span></div>
+<div style="margin:6px 0;color:#1f2937">${esc(s.recNew.reason||'')}</div>
+${s.recNew.src&&s.recNew.src.length?`<div class="sm">출처: ${s.recNew.src.map(esc).join(' · ')}</div>`:''}
+<div style="display:flex;gap:8px;margin-top:10px"><button class="p" onclick="recAccept(true)">OK, ${esc(lowTier(gradeOf(s.recNew)))}로 바꾸기</button><button onclick="recAccept(false)">${esc(effTier(s)||'미정')} 그대로</button></div></div>`:''}
 ${key?recBox(s):''}
 <div class="grid">
 <label>티어 (상한)${sel('d_tier',[['',(recTier(s)?'🤖 Claude 추천 따름 → '+recTier(s)+' ('+D.set.caps[recTier(s)]+'%)':'🤖 Claude 추천 따름 (아직 없음)')],['S','S ('+D.set.caps.S+'%)'],['A','A ('+D.set.caps.A+'%)'],['B','B ('+D.set.caps.B+'%)'],['C','C ('+D.set.caps.C+'%)'],['D','D ('+D.set.caps.D+'%)'],['X','제외 (매수 안 함)']],s.tier)}</label>
@@ -899,6 +947,21 @@ if(SELFTEST){
   ok('추천도 없으면 미정',effTier(t3),'');
   ok('추천만 있어도 상태 계산',status(Object.assign(t1,{qty:1,_w:0.01,_pk:10000,_max:5}),0.03)[0],'ok');
   ok('못 찾은 추천',ar.miss.join(),'없는종목');
+  // PC 도우미 추천 합치기
+  D.stocks={'KR:X':newStock({key:'KR:X',name:'X',qty:1,price:1000})};
+  mergeRec({items:{'KR:X':{grade:'B',reason:'신규',at:'2026-12-01'}}});
+  ok('처음 추천은 바로 붙음',effTier(D.stocks['KR:X']),'B');
+  mergeRec({items:{'KR:X':{grade:'B',reason:'유지',at:'2027-01-01'}}});
+  ok('같은 등급 점검은 조용히 갱신',D.stocks['KR:X'].rec.reason+'|'+!!D.stocks['KR:X'].recNew,'유지|false');
+  mergeRec({items:{'KR:X':{grade:'C',reason:'업황 둔화',at:'2027-02-01'}}});
+  ok('등급 바뀐 점검은 확인 대기',gradeOf(D.stocks['KR:X'].recNew)+'|'+effTier(D.stocks['KR:X']),'C|B');
+  curKey='KR:X'; recAccept(false);
+  ok('그대로 → B 고정',D.stocks['KR:X'].tier+'|'+!!D.stocks['KR:X'].recNew,'B|false');
+  mergeRec({items:{'KR:X':{grade:'C',reason:'업황 둔화',at:'2027-02-01'}}});
+  ok('거절한 추천은 다시 안 물음',!!D.stocks['KR:X'].recNew,false);
+  mergeRec({items:{'KR:X':{grade:'C/D',reason:'더 나빠짐',at:'2027-03-01'}}});
+  recAccept(true);
+  ok('OK → 낮은 쪽 D로',D.stocks['KR:X'].tier,'D');
   (async()=>{
     const c=await encData({stocks:{a:{name:'삼성',_v:1}}},'pw123456');
     ok('암호문에 글자 안 보임',c.includes('삼성'),false);
