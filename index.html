@@ -506,7 +506,7 @@ ${r.reason?`<div style="margin:4px 0 6px;color:#1f2937">${esc(r.reason)}</div>`:
 ${sc?`<details style="margin-top:6px"><summary>점수 자세히</summary>${sc}</details>`:''}
 ${r.unknown&&r.unknown.length?`<br>⚠ 확인 못 한 것: ${r.unknown.map(esc).join(', ')}`:''}
 ${r.src&&r.src.length?`<br><span class="sm">출처: ${r.src.map(esc).join(' · ')}</span>`:''}
-<br><button style="margin-top:8px" onclick="useRec()">추천 지표(PER 등)·섹터를 아래 칸에 채우기</button></div>`;
+<br><button style="margin-top:8px" onclick="useRec()">추천 점수·지표를 아래 칸에 채우기</button></div>`;
 }
 function useRec(){
   const r=D.stocks[curKey]&&D.stocks[curKey].rec; if(!r) return;
