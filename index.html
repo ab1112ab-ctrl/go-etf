@@ -921,6 +921,8 @@ if(SELFTEST){
   D.stocks['KR:000660'].rec={grade:'S'};
   ok('S 추천',recGrade(D.stocks['KR:000660']),'S');
   ok('S 티어 상한 5%',capOf({tier:'S'}),5);
+  ok('상한 S5 A4 B3 C2 D1',['S','A','B','C','D'].map(t=>capOf({tier:t})).join(),'5,4,3,2,1');
+  ok('예전 저장값도 새 상한으로',fix({set:{caps:{A:5,B:3,C:1,D:0.5}},stocks:{}}).set.caps.A,4);
   ok('추천이 내 티어 안 바꿈',D.stocks['KR:005930'].tier,'A');
   ok('못 찾은 추천',ar.miss.join(),'없는종목');
   (async()=>{
