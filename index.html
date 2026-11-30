@@ -56,7 +56,7 @@ textarea{resize:vertical}
 .st{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:99px;font-size:13px;font-weight:700}
 .st.ok{background:var(--okbg);color:var(--ok)}.st.stop{background:var(--stopbg);color:var(--stop)}.st.warn{background:var(--warnbg);color:var(--warn)}.st.unk{background:var(--unkbg);color:var(--unk)}
 .b{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:800;color:#fff;flex:none}
-.tA{background:#047857}.tB{background:#2563eb}.tC{background:#7c3aed}.tD{background:#d97706}.tX{background:#4b5563}.t_{background:#d1d5db;color:#374151}
+.tS{background:linear-gradient(135deg,#b45309,#f59e0b)}.tA{background:#047857}.tB{background:#2563eb}.tC{background:#7c3aed}.tD{background:#d97706}.tX{background:#4b5563}.t_{background:#d1d5db;color:#374151}
 .main{background:#111827}.rec{background:#eef2ff;color:#4338ca}
 .empty{background:#fff;border-radius:14px;padding:30px;text-align:center;color:var(--sub)}
 /* 섹터 */
@@ -164,10 +164,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 'use strict';
 const KEY='myetf_v1';
 const SELFTEST=location.hash==='#selftest';
-const DEF_SET={caps:{A:5,B:3,C:1,D:0.5},mainTh:2,scoreMax:{ind:30,comp:25,growth:25,fin:20},cut:{A:80,B:65,C:50}};
+const DEF_SET={caps:{S:5,A:5,B:3,C:1,D:0.5},mainTh:2,scoreMax:{ind:30,comp:25,growth:25,fin:20},cut:{A:80,B:65,C:50}};
 const MAX_CAP=5;
 const SC_NAMES={ind:'산업',comp:'경쟁력',growth:'성장·수익',fin:'재무'};
-const TIER_NAME={A:'A',B:'B',C:'C',D:'D',X:'제외','':'미정'};
+const TIER_NAME={S:'S',A:'A',B:'B',C:'C',D:'D',X:'제외','':'미정'};
 const SECTORS=['반도체','2차전지','자동차·부품','조선','방산','바이오·제약','의료기기','인터넷·플랫폼','소프트웨어','게임·엔터','금융','화학','철강·소재','에너지','전력·전기장비','기계','건설','유통·소비재','음식료','통신','운송','기타'];
 const SUBS={'반도체':['칩','설계','장비','소재','부품']};
 
@@ -444,7 +444,7 @@ function render(){
   // 카드
   let rows;
   if(tab==='ex') rows=ex; else rows=r.act.filter(s=>tab==='all'||grp(s)===tab);
-  const sv={w:s=>-(s._w??-1),room:s=>-(s._max??-1),tier:s=>'ABCDX'.indexOf(s.tier||'Z')+((s._w||0)*-1e-3),name:s=>s.name};
+  const sv={w:s=>-(s._w??-1),room:s=>-(s._max??-1),tier:s=>'SABCDX'.indexOf(s.tier||'Z')+((s._w||0)*-1e-3),name:s=>s.name};
   rows=rows.slice().sort((a,b)=>{const x=sv[sortKey](a),y=sv[sortKey](b);return x>y?1:x<y?-1:0});
   if(tab==='ex'){
     $('#list').innerHTML=rows.map(s=>`<div class="c"><div class="r1"><span class="nm">${s.market==='US'?'🇺🇸':'🇰🇷'} ${esc(s.name)}</span></div>
@@ -463,13 +463,15 @@ function render(){
 function card(s){
   const g=s._st[0], cap=s._cap;
   const fill=(s._w!=null&&cap)?Math.min(100,s._w*100/cap*80):0;   // 상한 = 막대 80% 지점
-  const rec=s.rec&&s.rec.tier&&s.rec.tier!==s.tier?`<span class="b rec">🤖${esc(s.rec.tier)}</span>`:'';
+  const rg=recGrade(s);
+  const rec=rg?`<span class="b rec">🤖 ${esc(rg)} 추천</span>`:'';
   const price=s.price==null?'가격 모름':(s.cur==='USD'?'$'+fmt(s.price,2):fmt(s.price)+'원');
   return `<div class="c ${g}" onclick="openDetail('${esc(s.key)}')">
 <div class="r1">${tierBadge(s.tier)}${s._main?'<span class="b main">주력</span>':''}${rec}<span class="nm">${esc(s.name)}</span><span class="w">${pct(s._w,1)}</span></div>
 <div class="bar ${g}"><i style="width:${fill}%"></i>${cap?'<u style="left:80%"></u>':''}</div>
 <div class="barl"><span>${s.market==='US'?'🇺🇸':'🇰🇷'} ${fmt(s.qty||0)}주 · ${price}</span><span>${cap==null?'상한 모름':'상한 '+cap+'%'}</span></div>
 <span class="st ${g}">${s._st[1]}</span>
+${rg&&s.rec.reason?`<div class="meta" style="margin-top:6px;color:#4338ca">🤖 ${esc(s.rec.reason)}</div>`:''}
 <div class="meta" style="margin-top:6px">${s._v?won(s._v)+' · ':''}${esc(s.sector||'섹터 모름')}${s.sub?' / '+esc(s.sub):''}${s._a1!=null&&g==='ok'?' · 1주 사면 '+pct(s._a1):''}</div>
 </div>`;
 }
@@ -499,16 +501,21 @@ function newStock(o){
     report:'',reason:'',risk:'',broken:false,brokenWhy:'',addedAt:nowStr()},o||{});
 }
 let curKey=null, simN=1;
+// 추천 등급: S·A·B·C·D 중 하나, 애매하면 'B/C' 처럼 두 개
+function recGrade(s){const r=s.rec;if(!r)return '';const g=String(r.grade||r.tier||'').toUpperCase().replace(/\s*(OR|~|,)\s*/g,'/');return /^[SABCD](\/[SABCD])?$/.test(g)?g:''}
 function recBox(s){
-  const r=s.rec; if(!r) return '<div class="recbox">🤖 Claude 추천 없음 — ☰ 메뉴 → 📤 종목 목록 내보내기 후 Claude에게 "GO ETF 추천해줘"라고 하면 근거·출처와 함께 넣어 드려요.</div>';
-  const m=D.set.scoreMax;
-  const sc=Object.keys(m).map(k=>`${SC_NAMES[k]} <b>${r.sc&&r.sc[k]!=null?r.sc[k]:'정보 부족'}</b>/${m[k]}${r.why&&r.why[k]?' — '+esc(r.why[k]):''}`).join('<br>');
-  return `<div class="recbox">🤖 <b>Claude 추천 (${esc(r.at||'')} 기준, 참고용)</b><br>
-${sc}<br>합계 <b>${r.total??'정보 부족'}</b> → 추천 티어 <b>${esc(r.tier||'정보 부족')}</b>
+  const r=s.rec; if(!r) return '<div class="recbox">🤖 Claude 추천 없음 — ☰ 메뉴 → 📤 종목 목록 내보내기 후 Claude에게 "GO ETF 추천해줘"라고 하면 넣어 드려요.</div>';
+  const m=D.set.scoreMax, rg=recGrade(s);
+  const hasSc=r.sc&&Object.values(r.sc).some(x=>x!=null);
+  const sc=hasSc?Object.keys(m).map(k=>`${SC_NAMES[k]} <b>${r.sc[k]!=null?r.sc[k]:'정보 부족'}</b>/${m[k]}${r.why&&r.why[k]?' — '+esc(r.why[k]):''}`).join('<br>')+`<br>합계 <b>${r.total??'정보 부족'}</b>`:'';
+  return `<div class="recbox"><div style="font-size:17px">🤖 Claude: <b style="font-size:20px">${rg?esc(rg)+' 등급 추천':'정보 부족'}</b></div>
+${r.reason?`<div style="margin:4px 0 6px;color:#1f2937">${esc(r.reason)}</div>`:''}
+<span class="sm">${esc(r.at||'')} 기준 공개 자료 · 참고용 · 최종 티어는 직접 고르세요</span>
+${sc?`<details style="margin-top:6px"><summary>점수 자세히</summary>${sc}</details>`:''}
 ${r.lvl?`<br>가격 수준 <b>${esc(r.lvl)}</b>${r.lvlWhy?' — '+esc(r.lvlWhy):''}`:''}
 ${r.unknown&&r.unknown.length?`<br>⚠ 확인 못 한 것: ${r.unknown.map(esc).join(', ')}`:''}
 ${r.src&&r.src.length?`<br><span class="sm">출처: ${r.src.map(esc).join(' · ')}</span>`:''}
-<br><button style="margin-top:8px" onclick="useRec()">추천 점수·지표를 아래 칸에 채우기</button> <span class="sm">(티어는 직접 고르세요)</span></div>`;
+<br><button style="margin-top:8px" onclick="useRec()">추천 지표(PER 등)·섹터를 아래 칸에 채우기</button></div>`;
 }
 function useRec(){
   const r=D.stocks[curKey]&&D.stocks[curKey].rec; if(!r) return;
@@ -538,7 +545,7 @@ ${key?recBox(s):''}
 <div class="grid">
 ${Object.keys(m).map(k=>`<label>${SC_NAMES[k]} (0~${m[k]})<input id="d_sc_${k}" type="number" min="0" max="${m[k]}" value="${v(s.sc&&s.sc[k])}" oninput="scoreLive()"></label>`).join('')}
 <label class="full">점수 합계 → 기준표 티어<b id="d_sc_total" style="font-size:16px;color:var(--ink)"></b></label>
-<label>최종 티어${sel('d_tier',[['','미정'],['A','A (상한 '+D.set.caps.A+'%)'],['B','B ('+D.set.caps.B+'%)'],['C','C ('+D.set.caps.C+'%)'],['D','D ('+D.set.caps.D+'%)'],['X','제외 (산업 전망 나쁨)']],s.tier)}</label>
+<label>최종 티어${sel('d_tier',[['','미정'],['S','S ('+D.set.caps.S+'%)'],['A','A ('+D.set.caps.A+'%)'],['B','B ('+D.set.caps.B+'%)'],['C','C ('+D.set.caps.C+'%)'],['D','D ('+D.set.caps.D+'%)'],['X','제외 (산업 전망 나쁨)']],s.tier)}</label>
 <label>개별 상한 % <span>(비우면 티어 기본, 최대 5)</span><input id="d_capOv" type="number" step="0.1" min="0" max="5" value="${v(s.capOv)}"></label>
 <label class="full">티어 이유<textarea id="d_tierWhy" rows="2">${v(s.tierWhy)}</textarea></label>
 <label class="full">티어를 바꿨다면 → 바꾼 이유 (필수)<textarea id="d_tierChg" rows="2" placeholder="티어를 바꿀 때만"></textarea></label>
@@ -653,7 +660,7 @@ function openSettings(){
   const S=D.set;
   $('#setBox').innerHTML=`<h3>⚙ 기준 설정</h3>
 <div class="sect"><h4>티어별 상한 % (최대 5%)</h4><div class="grid">
-${['A','B','C','D'].map(t=>`<label>${t}<input id="s_cap_${t}" type="number" step="0.1" min="0" max="5" value="${S.caps[t]}"></label>`).join('')}
+${['S','A','B','C','D'].map(t=>`<label>${t}<input id="s_cap_${t}" type="number" step="0.1" min="0" max="5" value="${S.caps[t]}"></label>`).join('')}
 <label>'주력' 기준 %<input id="s_main" type="number" step="0.1" value="${S.mainTh}"></label>
 <label class="sm">'제외'는 상한 0% (매수 안 함)</label></div></div>
 <div class="sect"><h4>채점 배점</h4><div class="grid">
@@ -665,7 +672,7 @@ ${['A','B','C'].map(t=>`<label>${t}: 몇 점 이상<input id="s_cut_${t}" type="
 }
 function saveSettings(){
   const caps={};
-  for(const t of ['A','B','C','D']){const v=num($('#s_cap_'+t).value);if(v==null||v<0||v>MAX_CAP){toast(t+' 상한은 0~5% 사이로');return}caps[t]=v}
+  for(const t of ['S','A','B','C','D']){const v=num($('#s_cap_'+t).value);if(v==null||v<0||v>MAX_CAP){toast(t+' 상한은 0~5% 사이로');return}caps[t]=v}
   const sm={};for(const k in D.set.scoreMax){const v=num($('#s_max_'+k).value);if(v==null||v<0){toast('배점을 확인해 주세요');return}sm[k]=v}
   const cut={};for(const t of ['A','B','C']){const v=num($('#s_cut_'+t).value);if(v==null){toast('티어 기준을 확인해 주세요');return}cut[t]=v}
   if(!(cut.A>cut.B&&cut.B>cut.C)){toast('A > B > C 순서로 넣어 주세요');return}
@@ -907,7 +914,12 @@ if(SELFTEST){
   ok('엑셀에 없는 종목 수량 0',D.stocks['KR:000660'].qty,0);
   // 추천 불러오기
   const ar=applyRec({at:'2026-11-30',items:[{code:'005930',tier:'B',sc:{ind:25}},{name:'없는종목'}]});
-  ok('추천 붙음',D.stocks['KR:005930'].rec.tier,'B');
+  ok('추천 붙음',recGrade(D.stocks['KR:005930']),'B');
+  D.stocks['KR:000660'].rec={grade:'b or c',reason:'x'};
+  ok('애매하면 B/C',recGrade(D.stocks['KR:000660']),'B/C');
+  D.stocks['KR:000660'].rec={grade:'S'};
+  ok('S 추천',recGrade(D.stocks['KR:000660']),'S');
+  ok('S 티어 상한 5%',capOf({tier:'S'}),5);
   ok('추천이 내 티어 안 바꿈',D.stocks['KR:005930'].tier,'A');
   ok('못 찾은 추천',ar.miss.join(),'없는종목');
   (async()=>{
