@@ -539,6 +539,7 @@ function render(){
   const secs=new Set(SECTORS);Object.values(D.stocks).forEach(s=>s.sector&&secs.add(s.sector));
   $('#dlSector').innerHTML=[...secs].map(x=>`<option value="${esc(x)}">`).join('');
 }
+const mcapTxt=m=>m>=10000?(m/10000).toFixed(m>=100000?0:1).replace(/\.0$/,'')+'조':fmt(m)+'억';
 function card(s){
   const g=s._st[0], cap=s._cap;
   const fill=(s._w!=null&&cap)?Math.min(100,s._w*100/cap*80):0;   // 상한 = 막대 80% 지점
@@ -552,7 +553,7 @@ function card(s){
 <span class="st ${g}">${s._st[1]}</span>
 ${s.recNew?`<div class="meta" style="margin-top:6px;color:#b45309;font-weight:700">🔔 ${esc(effTier(s)||'미정')} → ${esc(gradeOf(s.recNew))} ${'SABCD'.indexOf(lowTier(gradeOf(s.recNew)))<'SABCD'.indexOf(effTier(s)||'D')?'상향':'하향'} 추천 · 눌러서 확인</div>`:''}
 ${rg&&s.rec.reason?`<div class="meta" style="margin-top:6px;color:#4338ca">🤖 ${esc(s.rec.reason)}${s.rec.kind==='month'?' <span class="sm">('+esc(s.rec.at.slice(0,7))+' 점검)</span>':''}</div>`:''}
-<div class="meta" style="margin-top:6px">${s._v?won(s._v)+' · ':''}${esc(s.sector||'섹터 모름')}${s.sub?' / '+esc(s.sub):''}${s._a1!=null&&g==='ok'?' · 1주 사면 '+pct(s._a1):''}</div>
+<div class="meta" style="margin-top:6px">${s._v?won(s._v)+' · ':''}${s.rec&&s.rec.mcap?'시총 '+mcapTxt(s.rec.mcap)+' · ':''}${esc(s.sector||'섹터 모름')}${s.sub?' / '+esc(s.sub):''}${s._a1!=null&&g==='ok'?' · 1주 사면 '+pct(s._a1):''}</div>
 </div>`;
 }
 function unEx(k){const s=D.stocks[k];if(!s)return;s.ex=false;D.excl[k]=false;save();render();toast(s.name+' → 개별종목으로 옮김')}
