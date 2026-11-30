@@ -603,9 +603,10 @@ function render(){
   const tsum=Object.values(tg).reduce((a,b)=>a+(num(b)||0),0);
   const scale=Math.max(25,...gs.map(([k,o])=>Math.max(o.w*100,tg[k]||0)))*1.1;   // 막대 끝 = 가장 큰 값보다 조금 크게
   $('#sec').innerHTML=`<h3 style="display:flex;align-items:center">🏭 업종 비중 <span class="sm" style="margin-left:6px">(지금 vs 🎯목표 · 참고용, 매수 막지 않음)</span><button style="margin-left:auto" onclick="openSecT()">🎯 목표 정하기</button></h3>`+
+    (r.ok&&r.T>0?donutHtml(r,secWeights(r)):'')+
     (gs.map(([k,o])=>{const t=num(tg[k]), w=o.w*100, d=t==null?null:w-t;
       const msg=t==null?'<span class="sm">목표 없음</span>':Math.abs(d)<1?'<span style="color:var(--ok)">목표 근처</span>':d<0?`<span style="color:var(--pri)">목표까지 ${(-d).toFixed(1)}%p</span>`:`<span style="color:var(--warn)">목표보다 +${d.toFixed(1)}%p</span>`;
-      return `<div class="srow"><div>${esc(k)} <span class="sm">${o.n}</span></div><div><div class="sb" style="position:relative;overflow:visible"><i style="width:${r.ok?Math.min(100,w/scale*100):0}%"></i>${t!=null?`<u style="position:absolute;top:-3px;bottom:-3px;width:2px;background:#111827;left:${Math.min(100,t/scale*100)}%"></u>`:''}</div><div class="sm">${Object.entries(o.sub).sort((a,b)=>b[1]-a[1]).map(([a,b])=>esc(a)+' '+(r.ok?pct(b,1):'')).join(' · ')}</div></div><div style="text-align:right"><b>${r.ok?w.toFixed(1)+'%':'모름'}</b>${t!=null?'<span class="sm"> / '+t+'%</span>':''}<div class="sm">${msg}</div></div></div>`}).join('')||'<div class="sm">-</div>')+
+      return `<div class="srow"><div>${esc(k)} <span class="sm">${o.n}</span></div><div><div class="sb" style="position:relative;overflow:visible"><i style="width:${r.ok?Math.min(100,w/scale*100):0}%;background:${secColor(k)}"></i>${t!=null?`<u style="position:absolute;top:-3px;bottom:-3px;width:2px;background:#111827;left:${Math.min(100,t/scale*100)}%"></u>`:''}</div><div class="sm">${Object.entries(o.sub).sort((a,b)=>b[1]-a[1]).map(([a,b])=>esc(a)+' '+(r.ok?pct(b,1):'')).join(' · ')}</div></div><div style="text-align:right"><b>${r.ok?w.toFixed(1)+'%':'모름'}</b>${t!=null?'<span class="sm"> / '+t+'%</span>':''}<div class="sm">${msg}</div></div></div>`}).join('')||'<div class="sm">-</div>')+
     (tsum>100?`<div class="warn">목표 합계가 ${tsum}%예요 (100% 넘음)</div>`:tsum?`<div class="sm" style="margin-top:6px">목표 합계 ${tsum}% · 나머지 ${100-tsum}%는 목표 없는 업종·현금</div>`:'');
   renderPerf(r);
   const secs=new Set(SECTORS);Object.values(D.stocks).forEach(s=>s.sector&&secs.add(s.sector));
@@ -615,6 +616,27 @@ function secWeights(r){
   const g={};
   r.act.filter(s=>s.qty>0).forEach(s=>{const k=s.sector||'모름(미입력)';g[k]=g[k]||{w:0,n:0,sub:{}};g[k].n++;g[k].w+=s._w||0;const sb=s.sub||'';if(sb)g[k].sub[sb]=(g[k].sub[sb]||0)+(s._w||0)});
   return g;
+}
+// 업종 도넛: 큰 순 7개 + 기타 + 현금. 색은 업종마다 처음 정해진 색을 계속 씀 (비중 순위가 바뀌어도 색 안 바뀜)
+const CAT=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948'];
+function secColor(k){
+  D.secColor=D.secColor||{};
+  if(!D.secColor[k]){ const used=new Set(Object.values(D.secColor)); D.secColor[k]=CAT.find(c=>!used.has(c))||'#94a3b8'; }
+  return D.secColor[k];
+}
+function donutHtml(r,g){
+  let it=Object.entries(g).filter(([k,o])=>o.w>0).map(([k,o])=>({k,w:o.w,n:o.n})).sort((a,b)=>b.w-a.w);
+  const top=it.slice(0,7), rest=it.slice(7);
+  const sl=top.map(x=>({name:x.k,w:x.w,c:secColor(x.k),n:x.n}));
+  if(rest.length) sl.push({name:'기타 '+rest.length+'업종',w:rest.reduce((a,b)=>a+b.w,0),c:'#cbd5e1'});
+  if(r.C>0) sl.push({name:'💵 현금',w:r.C/r.T,c:'#6b7280'});
+  const R=70,SW=26,C=2*Math.PI*R; let off=0;
+  const arcs=sl.map(s=>{const len=Math.max(0,s.w*C-2);const a=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${s.c}" stroke-width="${SW}" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"><title>${esc(s.name)} ${pct(s.w,1)}</title></circle>`;off+=s.w*C;return a}).join('');
+  const big=sl[0];
+  return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:4px 0 12px">
+<svg viewBox="0 0 200 200" style="width:180px;height:180px;flex:none">${arcs}
+<text x="100" y="94" text-anchor="middle" font-size="13" fill="#6b7280">주식</text><text x="100" y="116" text-anchor="middle" font-size="20" font-weight="800" fill="#111827">${pct(r.S/r.T,0)}</text></svg>
+<div style="flex:1;min-width:160px">${sl.map(s=>`<div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px"><span style="width:12px;height:12px;border-radius:3px;background:${s.c};flex:none"></span><span style="flex:1">${esc(s.name)}${s.n?' <span class="sm">'+s.n+'종목</span>':''}</span><b>${pct(s.w,1)}</b></div>`).join('')}</div></div>`;
 }
 function setCash(){const v=num($('#cashIn').value);D.cash=v&&v>0?v:null;save();render();toast('예수금 저장')}
 function openSecT(){
