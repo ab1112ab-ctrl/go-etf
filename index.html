@@ -1201,7 +1201,7 @@ if(SELFTEST){
       const rr=compute(); const html=card(rr.act[0])+donutHtml(rr,secWeights(rr))+perfSvg(perfSeries().length>1?perfSeries():[{d:'2026-11-01',me:100,k:100},{d:'2026-11-30',me:103,k:98}]);
       if(!html.includes('반도체')) err='업종 표시 없음';
     }catch(e){ err=e.message }
-    ok('카드·도넛·그래프 그리기 오류 없음',err,'없음'); }
+    ok('카드·도넛·그래프 그리기 오류 없음',err,'없음'); D.cash=null; D.secT={}; D.perf=null; }
   ok('계정마다 저장 칸 다름',dataKey('aaaaaaaaaaaaaaaa11')!==dataKey('bbbbbbbbbbbbbbbb22'),true);
   ok('계정 없으면 예전 칸',dataKey(''),KEY);
   D.stocks={'KR:E':newStock({key:'KR:E',name:'E',qty:0,price:10000,tier:'B'})};
