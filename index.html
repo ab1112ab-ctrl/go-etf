@@ -283,7 +283,10 @@ async function pull(){
     const e=await (await fetch(SYNC_URL+'?id='+id+'&t='+Date.now())).json();
     if(syncId!==id) return;   // 받는 사이 계정을 바꿈
     if(!e.ok) throw new Error(e.error||'서버');
-    if(!e.value){ await push(); return; }
+    if(!e.value){
+      if(e.updated>0){ syncShow('옮겨진 계정'); toast(`'${syncName}' 계정은 다른 이름으로 옮겨졌어요. 👤에서 빼고 새 이름으로 추가하세요`); return; }   // 비워진 칸 → 다시 올리지 않음
+      await push(); return;
+    }
     const remote=await decData(e.value,syncPw);
     if(syncId!==id) return;
     const rAt=remote.savedAtMs||e.updated||0, lAt=D.savedAtMs||0;
@@ -344,7 +347,11 @@ function openSync(){
 데이터는 <b>비밀번호로 잠가서</b> GO ETF 시트에 보관 → 구글도 못 읽어요. PC·휴대폰에 <b>같은 이름·비밀번호</b>를 넣으면 맞춰져요.<br>
 ⚠ 비밀번호를 잊으면 그 계정 연동 데이터는 못 열어요.</p>
 ${LOGINS.length?LOGINS.map(o=>`<div style="display:flex;align-items:center;gap:8px;background:${o.id===CUR?'#ecfdf5':'#f9fafb'};border-radius:10px;padding:10px 12px;margin:6px 0">
-<b style="flex:1">${o.id===CUR?'✅ ':''}${esc(o.n)}</b>${o.id===CUR?'<span class="sm">지금 보는 중</span>':`<button class="p" onclick="switchAcc('${o.id}')">이 계정 보기</button>`}<button class="g" onclick="removeAcc('${o.id}')">빼기</button></div>`).join(''):'<p>아직 계정이 없어요 (이 기기에만 저장 중).</p>'}
+<b style="flex:1">${o.id===CUR?'✅ ':''}${esc(o.n)}</b>${o.id===CUR?'<button onclick="$(\'#rnBox\').style.display=\'block\'">✏ 이름·비번 바꾸기</button>':`<button class="p" onclick="switchAcc('${o.id}')">이 계정 보기</button>`}<button class="g" onclick="removeAcc('${o.id}')">빼기</button></div>`).join(''):'<p>아직 계정이 없어요 (이 기기에만 저장 중).</p>'}
+${CUR?`<div id="rnBox" class="sect" style="display:none"><h4>✏ '${esc(syncName)}' 계정 → 새 이름·비밀번호로 옮기기</h4>
+<p class="sm">종목·메모·Claude 추천을 전부 새 이름으로 옮겨요. 같은 이름·비밀번호 계정이 이미 있으면 그 계정 종목과 합쳐요. 옛 이름은 지워져요.</p>
+<div class="grid"><label>새 이름<input id="rnName" placeholder="예: 고정훈"></label><label>새 비밀번호 (6자 이상)<input id="rnPw" type="password" autocomplete="new-password"></label></div>
+<div class="btns" style="position:static"><span class="sp"></span><button class="p" onclick="renameAcc()">옮기기</button></div></div>`:''}
 <div class="sect"><h4>➕ 계정 추가 ${LOGINS.length?'':'(연동 켜기)'}</h4><div class="grid">
 <label>이름<input id="pwName" placeholder="${LOGINS.length?'예: 어머니':'예: 정훈'}"></label>
 <label>비밀번호 (6자 이상)<input id="pw1" type="password" autocomplete="new-password"></label></div>
@@ -370,6 +377,44 @@ async function switchAcc(id){
   await flushPush();
   useLogin(LOGINS.find(x=>x.id===id)||null); D=load(); render(); syncShow('연동됨');
   closeM('mSet'); toast(syncName+' 계정으로 바꿨어요'); pull();
+}
+// 지금 계정을 새 이름·비밀번호로 옮김 (예: '테스트' → 내 이름). 데이터 칸·추천 칸 둘 다 다시 잠가서 옮기고 옛 칸은 비움
+async function renameAcc(){
+  const name=$('#rnName').value.trim(), pw=$('#rnPw').value;
+  if(!name){toast('새 이름을 넣어 주세요');return}
+  if(pw.length<6){toast('비밀번호는 6자 이상');return}
+  if(!syncPw){toast('지금 계정이 없어요');return}
+  const oldId=syncId, oldPw=syncPw, oldName=syncName, oldRid=await makeId(syncName+'#rec',syncPw);
+  const nid=await makeId(name,pw), nrid=await makeId(name+'#rec',pw);
+  if(nid===oldId){toast('지금과 같은 이름·비밀번호예요');return}
+  if(!await ask(`'${oldName}' 계정을 '${name}'(으)로 옮길까요?\n종목 ${Object.keys(D.stocks).length}개 · 메모 · 추천 전부 옮겨요.`)) return;
+  syncShow('옮기는 중'); await flushPush();
+  const get=async id=>(await (await fetch(SYNC_URL+'?id='+id+'&t='+Date.now())).json());
+  const put=async(id,value)=>{const r=await (await fetch(SYNC_URL,{method:'POST',body:JSON.stringify({id,value,updated:Date.now()})})).json();if(!r.ok)throw new Error(r.error||'저장 실패')};
+  try{
+    let merged=0;
+    const ex=await get(nid);
+    if(ex.value){   // 그 이름·비번 계정이 이미 있음 → 없는 종목만 합침
+      const E=fix(await decData(ex.value,pw));
+      for(const k in E.stocks) if(!D.stocks[k]){ D.stocks[k]=E.stocks[k]; merged++; }
+      if(E.perf&&!D.perf){ D.perf=E.perf; D.perfLast=E.perfLast; }
+      if(E.cash&&!D.cash) D.cash=E.cash;
+      D.secT=Object.assign({},E.secT||{},D.secT||{});
+    }
+    const er=await get(oldRid);
+    if(er.value){
+      const RD=await decData(er.value,oldPw), xr=await get(nrid);
+      if(xr.value){ const X=await decData(xr.value,pw); for(const k in (X.items||{})) if(!RD.items[k]) RD.items[k]=X.items[k]; }
+      await put(nrid,await encData(RD,pw));
+    }
+    D.savedAtMs=Date.now(); D.savedAt=nowStr();
+    await put(nid,await encData(D,pw));
+    await put(oldId,''); if(er.value) await put(oldRid,'');   // 옛 이름 칸 비움
+    localStorage.setItem(dataKey(nid),ser(D)); localStorage.removeItem(dataKey(oldId));
+    LOGINS=LOGINS.filter(x=>x.id!==oldId&&x.id!==nid); LOGINS.push({n:name,p:pw,id:nid}); saveLogins();
+    useLogin(LOGINS[LOGINS.length-1]); D=load(); render(); syncShow('연동됨'); closeM('mSet');
+    toast(`'${oldName}' → '${name}'(으)로 옮겼어요`+(merged?` · 기존 계정 종목 ${merged}개 합침`:'')); pull();
+  }catch(err){ syncShow('연동됨'); toast(err.name==='OperationError'?`'${name}' 이름이 다른 비밀번호로 이미 있어요. 그 계정 비밀번호를 넣어 주세요`:'옮기기 실패: '+err.message); }
 }
 async function removeAcc(id){
   const o=LOGINS.find(x=>x.id===id); if(!o) return;
