@@ -478,16 +478,17 @@ function fxManual(){const v=num($('#fxIn').value);if(!v||v<=0){toast('숫자를 
 /* ---------- 계산 ---------- */
 const Calc={
   pk(s,fx){ if(s.price==null) return null; if(s.cur==='USD') return fx?s.price*fx:null; return s.price; },
-  // n주 산 뒤 비중 = (내 평가액 + n×가격) ÷ (총액 + n×가격)
-  after(v,T,pk,n){ return (v+n*pk)/(T+n*pk); },
-  // 상한 c까지 살 수 있는 주수: (v+np)/(T+np) ≤ c  →  n ≤ (cT−v)/(p(1−c))
-  maxN(v,T,pk,c){
+  // n주 산 뒤 비중. 총액 T에는 현금 C가 들어 있음(12/1~) → 산 돈은 먼저 현금에서 빠지고(총액 그대로),
+  // 현금보다 많이 사는 만큼만 새 돈이 들어온 것으로 봄(총액 증가).  C=0이면 예전 공식 (v+np)/(T+np)과 같음
+  after(v,T,pk,n,C=0){ const sp=n*pk, add=Math.max(0,sp-Math.max(0,C)); return (v+sp)/(T+add); },
+  // 상한 c까지 살 수 있는 최대 주수 (비중은 주수가 늘수록 커지므로 이분 탐색)
+  maxN(v,T,pk,c,C=0){
     if(!(pk>0)||c<=0) return 0;
     if(T>0&&v/T>=c) return 0;
-    let n=Math.floor((c*T-v)/(pk*(1-c))+1e-9);
-    if(n<0) n=0;
-    while(n>0&&Calc.after(v,T,pk,n)>c+1e-12) n--;
-    return n;
+    let lo=0,hi=1;
+    while(hi<1e7&&Calc.after(v,T,pk,hi,C)<=c+1e-12) hi*=2;
+    while(hi-lo>1){const m=Math.floor((lo+hi)/2); if(Calc.after(v,T,pk,m,C)<=c+1e-12) lo=m; else hi=m;}
+    return lo;
   },
   score(sc,max){
     let t=0;
@@ -528,8 +529,8 @@ function compute(){
     s._cap=capOf(s);
     const cf=s._cap==null?null:s._cap/100;
     s._empty=ok&&T===0;   // 아직 보유 종목이 하나도 없음 → 비중 계산 의미 없음 (1주 = 100%)
-    s._max=(ok&&!s._empty&&s._pk!=null&&cf!=null)?Calc.maxN(s._v,T,s._pk,cf):null;
-    s._a1=(ok&&!s._empty&&s._pk!=null)?Calc.after(s._v,T,s._pk,1):null;
+    s._max=(ok&&!s._empty&&s._pk!=null&&cf!=null)?Calc.maxN(s._v,T,s._pk,cf,C):null;
+    s._a1=(ok&&!s._empty&&s._pk!=null)?Calc.after(s._v,T,s._pk,1,C):null;
     s._st=status(s,cf);
     s._main=s._w!=null&&s._w*100>=num(D.set.mainTh);
   });
@@ -590,7 +591,8 @@ function render(){
   if(tab==='ex'){
     $('#list').innerHTML=`<div class="c"><div class="r1"><span class="nm">💵 예수금 (직접 입력)</span><span class="w">${pct(r.ok&&r.T>0?(num(D.cash)||0)/r.T:null,1)}</span></div>
 <div class="meta">키움 엑셀에 예수금이 없으면 여기에 넣으세요 (원화, D+2 기준 권장)</div>
-<div style="display:flex;gap:8px;margin-top:8px" onclick="event.stopPropagation()"><input id="cashIn" type="number" value="${D.cash??''}" placeholder="예: 5000000"><button class="p" onclick="setCash()">저장</button></div></div>`+
+<div style="display:flex;gap:8px;margin-top:8px" onclick="event.stopPropagation()"><input id="cashIn" type="number" value="${D.cash??''}" placeholder="예: 5000000"><button class="p" onclick="setCash()">저장</button></div>
+<button style="margin-top:10px;width:100%" onclick="openSim()">🧪 이 돈으로 매수 시뮬레이션</button></div>`+
       rows.map(s=>`<div class="c"><div class="r1"><span class="nm">${s.market==='US'?'🇺🇸':'🇰🇷'} ${esc(s.name)}</span><span class="w">${pct(s._w,1)}</span></div>
 <div class="meta">${esc(s.code||'')} · ${s._v!=null?won(s._v):'가격 모름'} · 현금으로 분류 (총자산에 포함, 상한·티어 없음)</div><button style="margin-top:10px" onclick="unEx('${esc(s.key)}')">개별종목으로 옮기기</button></div>`).join('');
   } else {
@@ -745,6 +747,7 @@ function openMenu(){
 <button onclick="closeM('mSet');openDetail(null)">➕ 종목 직접 추가</button>
 <button onclick="closeM('mSet');exportList()">📤 종목 목록 내보내기 <span class="sm">(Claude에게 추천 받을 때)</span></button>
 <button onclick="closeM('mSet');$('#recFile').click()">🤖 Claude 추천 불러오기</button>
+<button onclick="closeM('mSet');openSim()">🧪 매수 시뮬레이션 (예: 1000만원이면 뭘 몇 주?)</button>
 <button onclick="closeM('mSet');openFx()">💵 환율</button>
 <button onclick="closeM('mSet');openSync()">👤 계정 바꾸기·추가 (본인 / 어머니) · 연동</button>
 <button onclick="closeM('mSet');backup()">💾 백업 (파일로 저장)</button>
@@ -788,7 +791,13 @@ ${key?`<div class="sm">${s.market==='US'?'🇺🇸 미국':'🇰🇷 국내'} ·
 <span class="st ${s._st[0]}">${s._st[1]}</span>
 <div class="sect"><h4>🧮 매수 계산</h4><div class="calc">
 <div class="row">몇 주 살까? <span class="step"><button onclick="simStep(-1)">−</button><input id="simN" type="number" min="1" value="1" oninput="simCalc()"><button onclick="simStep(1)">+</button></span></div>
-<div class="kv" id="simOut"></div></div></div>`:''}
+<div class="kv" id="simOut"></div></div></div>
+<div class="sect"><h4>✅ 샀어요 (직접 기록)</h4><div class="calc">
+<div class="grid"><label>산 주수<input id="byN" type="number" min="1" value="1"></label><label>산 가격 (1주)<input id="byP" type="number" step="any" value="${v(s.price)}"></label>
+<label>산 날짜<input id="byD" type="date" value="${today()}"></label><label>예수금에서 빼기<select id="byCash"><option value="1"${num(D.cash)>0?' selected':''}>예</option><option value="0"${num(D.cash)>0?'':' selected'}>아니오 (예수금 안 적음)</option></select></label></div>
+<div style="display:flex;gap:8px;margin-top:8px"><button class="p" onclick="recordBuy()">✅ 샀어요 기록</button><span class="sm" style="align-self:center">보유 수량·평균단가가 바로 바뀌어요. 나중에 키움 엑셀/API가 들어오면 실제 값으로 맞춰져요.</span></div>
+${(s.buys||[]).length?`<div class="log" style="margin-top:8px">${s.buys.slice().reverse().map(b=>`${esc(b.d)} · ${b.n}주 × ${fmt(b.p)}${s.cur==='USD'?'$':'원'}${b.first?' · 🪖 보초병':''}`).join('<br>')}</div>`:''}
+</div></div>`:''}
 
 <div class="sect"><h4>🏷 티어</h4>
 ${key&&s.recNew?`<div class="recbox" style="background:#fffbeb;border:2px solid #f59e0b">
@@ -832,6 +841,55 @@ ${key?recBox(s):''}
   openM('mDetail');
   if(key) simCalc();
 }
+/* ---------- 🧪 매수 시뮬레이션 (실제 데이터는 안 바뀜) ----------
+   사장님 방식 그대로: ① 안 가진 종목 보초병 1주 ② 그다음 1주씩 돌아가며 모으기 (티어 높은 것부터, 상한까지 덜 찬 것부터)
+   상한(총자산 대비)을 넘는 매수는 안 함. 산 돈은 예수금에서 빠지고, 예산이 예수금보다 크면 그 차이만큼 새 돈이 들어온 것으로 봄 */
+function planBuys(budget){
+  const r=compute(); if(!r.ok) return {err:'가격(또는 환율)을 모르는 종목이 있어요'};
+  const T=r.T+Math.max(0,budget-r.C);   // 새로 넣는 돈만큼 총자산 증가
+  const ord='SABCDE';
+  const st=r.act.filter(s=>!s.broken&&s._pk>0&&ord.includes(effTier(s)||'?')).map(s=>({s,v:s._v||0,cap:capOf(s)/100,n:0,first:!(s.qty>0)}));
+  const rank=x=>ord.indexOf(effTier(x.s))*10+(x.v/T)/x.cap;   // 티어 높은 순 → 상한 대비 덜 찬 순
+  let left=budget;
+  const tryBuy=x=>{ if(x.s._pk>left) return false; if((x.v+x.s._pk)/T>x.cap+1e-12) return false; x.v+=x.s._pk; x.n++; left-=x.s._pk; return true; };
+  st.filter(x=>x.first).sort((a,b)=>rank(a)-rank(b)).forEach(tryBuy);   // ① 보초병
+  for(let pass=0;pass<10000;pass++){ let any=false; for(const x of st.slice().sort((a,b)=>rank(a)-rank(b))) if(tryBuy(x)) any=true; if(!any) break; }   // ② 1주씩
+  const buys=st.filter(x=>x.n>0).map(x=>({key:x.s.key,name:x.s.name,tier:effTier(x.s),n:x.n,amt:x.n*x.s._pk,w0:(x.s._v||0)/T,w1:x.v/T,cap:x.cap,first:x.first}));
+  buys.sort((a,b)=>ord.indexOf(a.tier)-ord.indexOf(b.tier)||b.amt-a.amt);
+  const skip=r.act.filter(s=>!(s._pk>0)||!ord.includes(effTier(s)||'?')||s.broken).length;
+  return {buys,spent:budget-left,left,T,skip};
+}
+function openSim(){
+  const r=compute();
+  $('#setBox').innerHTML=`<h3>🧪 매수 시뮬레이션</h3><p class="sm" style="font-size:14px">이 돈으로 사장님 방식대로 사면 어떻게 되는지 미리 봐요. <b>실제 데이터는 바뀌지 않아요.</b><br>① 안 가진 종목 보초병 1주 → ② 1주씩 돌아가며 모으기 (티어 높은 순·상한까지 덜 찬 순), 상한 넘는 매수는 안 함</p>
+<div class="grid"><label>쓸 돈 (원)<input id="simBud" type="number" value="${num(D.cash)||10000000}"></label><label class="sm" style="justify-content:flex-end">지금 예수금 ${won(r.C)} · 예수금보다 많으면 그만큼 새로 넣는 돈으로 계산</label></div>
+<div class="btns" style="position:static"><span class="sp"></span><button class="p" onclick="runSim()">시뮬레이션</button></div><div id="simRes"></div>
+<div class="btns"><span class="sp"></span><button onclick="closeM('mSet')">닫기</button></div>`;
+  openM('mSet');
+}
+function runSim(){
+  const b=num($('#simBud').value); if(!(b>0)){toast('금액을 넣어 주세요');return}
+  const p=planBuys(b); if(p.err){$('#simRes').innerHTML=`<div class="warn">${p.err}</div>`;return}
+  $('#simRes').innerHTML=`<div class="calc" style="margin-top:10px"><b>${p.buys.length}종목 · ${p.buys.reduce((a,x)=>a+x.n,0)}주 · ${won(p.spent)} 사용 · 남는 돈 ${won(p.left)}</b>
+<div class="sm">총자산 ${won(p.T)} 기준${p.skip?` · 티어 미정·제외·가격 모름 ${p.skip}종목은 뺌`:''}</div></div>
+<div class="prev" style="margin-top:8px"><table><tr><th class="l">종목</th><th>티어</th><th>살 주수</th><th>금액</th><th>비중 (지금→후)</th><th>상한</th></tr>
+${p.buys.map(x=>`<tr><td class="l">${esc(x.name)}${x.first?' 🪖':''}</td><td>${tierBadge(x.tier)}</td><td><b>${x.n}주</b></td><td>${won(x.amt)}</td><td>${pct(x.w0,1)} → <b>${pct(x.w1,1)}</b></td><td>${(x.cap*100).toFixed(0)}%</td></tr>`).join('')||'<tr><td class="l" colspan="6">살 수 있는 종목이 없어요 (예산·상한 확인)</td></tr>'}</table></div>
+<p class="sm">🪖 = 보초병(처음 1주). 가격은 GO에 저장된 현재가 기준이라 실제 주문 가격과 다를 수 있어요.</p>`;
+}
+// 직접 산 것 기록: 수량 += n, 평균단가 다시 계산, (원하면) 예수금에서 뺌, 매수 기록 남김. 성과 지수는 안 건드림(가격 변화 아님)
+function recordBuy(){
+  const s=D.stocks[curKey]; if(!s) return;
+  const n=parseInt($('#byN').value)||0, p=num($('#byP').value), d=$('#byD').value||today();
+  if(n<1){toast('주수를 넣어 주세요');return}
+  if(!(p>0)){toast('산 가격을 넣어 주세요');return}
+  const q0=s.qty||0, first=q0===0;
+  s.avg=q0>0&&num(s.avg)>0?(q0*s.avg+n*p)/(q0+n):(q0>0?null:p);   // 예전 평단을 모르면 '모름'으로 둠
+  s.qty=q0+n; if(s.price==null) s.price=p;
+  s.buys=s.buys||[]; s.buys.push({d,n,p,first,at:nowStr()});
+  if($('#byCash').value==='1'&&num(D.cash)>0){ const krw=s.cur==='USD'?(num(D.fx)?p*D.fx:0)*n:p*n; D.cash=Math.max(0,D.cash-krw); }
+  const r=compute(); if(D.perfLast&&r.ok) D.perfLast=perfState(r);
+  save(); closeM('mDetail'); render(); toast(`${s.name} ${n}주 기록${first?' (보초병)':''} · 지금 ${s.qty}주`);
+}
 function simStep(d){const i=$('#simN');i.value=Math.max(1,(parseInt(i.value)||1)+d);simCalc()}
 function simCalc(){
   const s=D.stocks[curKey]; if(!s) return;
@@ -839,7 +897,7 @@ function simCalc(){
   const out=[];
   if(!r.ok||s._pk==null){ $('#simOut').innerHTML='<span>계산</span><b>모름 (가격·환율 필요)</b>'; return; }
   if(s._empty){ $('#simOut').innerHTML=`<span>필요 금액</span><div>${won(n*s._pk)}</div><span>비중</span><div>아직 보유 종목이 없어 계산 안 함 (엑셀을 올리면 나와요)</div>`; return; }
-  const after=Calc.after(s._v,r.T,s._pk,n);
+  const after=Calc.after(s._v,r.T,s._pk,n,r.C);
   out.push(['지금 비중',pct(s._w)]);
   out.push([n+'주 사면',`<b>${pct(after)}</b> ${s._cap!=null&&after>s._cap/100+1e-12?'<span style="color:var(--stop)">⚠ 상한 넘음</span>':''}`]);
   out.push(['필요 금액',won(n*s._pk)]);
@@ -1103,6 +1161,11 @@ if(SELFTEST){
   ok('2주 후 비중%',+(Calc.after(200000,10000000,50000,2)*100).toFixed(4),2.9703);
   ok('3주 후 비중%(상한 넘음)',+(Calc.after(200000,10000000,50000,3)*100).toFixed(4),3.4483);
   ok('이미 상한이면 0주',Calc.maxN(300000,10000000,50000,0.03),0);
+  // 12/1 현금 포함: 총자산 1,000만(전부 예수금)에서 5만원짜리 1주 → 총자산 그대로 → 0.5%
+  ok('예수금으로 사면 총액 그대로',+(Calc.after(0,10000000,50000,1,10000000)*100).toFixed(4),0.5);
+  ok('예수금 0이면 예전 공식',Calc.after(200000,10000000,50000,1,0),Calc.after(200000,10000000,50000,1));
+  ok('예수금으로 3%까지 = 6주',Calc.maxN(0,10000000,50000,0.03,10000000),6);
+  ok('예수금 모자라면 넘는 만큼 새 돈',+(Calc.after(0,1000000,50000,30,500000)*100).toFixed(4),+(1500000/2000000*100).toFixed(4));
   ok('미국 1주 원화(100달러×1400)',Calc.pk({price:100,cur:'USD'},1400),140000);
   ok('환율 모르면 모름',Calc.pk({price:100,cur:'USD'},null),null);
   ok('배점 합 100',Object.values(DEF_SET.scoreMax).reduce((a,b)=>a+b,0),100);
@@ -1202,6 +1265,13 @@ if(SELFTEST){
       if(!html.includes('반도체')) err='업종 표시 없음';
     }catch(e){ err=e.message }
     ok('카드·도넛·그래프 그리기 오류 없음',err,'없음'); D.cash=null; D.secT={}; D.perf=null; }
+  // 시뮬레이션: 예수금 1,000만 · A 10만원(상한5%) · B 100만원(상한4%=40만 → 1주도 못 삼) · C 5만원(상한3%)
+  D.stocks={'KR:A':newStock({key:'KR:A',name:'A종목',price:100000,tier:'A'}),'KR:B':newStock({key:'KR:B',name:'B종목',price:1000000,tier:'B'}),'KR:C':newStock({key:'KR:C',name:'C종목',price:50000,tier:'C'})};
+  D.cash=10000000;
+  { const p=planBuys(10000000); const m=Object.fromEntries(p.buys.map(x=>[x.name,x.n]));
+    ok('시뮬: A 5주(50만=5%)',m['A종목'],5); ok('시뮬: C 6주(30만=3%)',m['C종목'],6); ok('시뮬: B는 1주도 상한 넘어 안 삼',m['B종목'],undefined);
+    ok('시뮬: 쓴 돈 80만·남은 돈 920만',p.spent+'|'+p.left,'800000|9200000'); }
+  D.cash=null;
   ok('계정마다 저장 칸 다름',dataKey('aaaaaaaaaaaaaaaa11')!==dataKey('bbbbbbbbbbbbbbbb22'),true);
   ok('계정 없으면 예전 칸',dataKey(''),KEY);
   D.stocks={'KR:E':newStock({key:'KR:E',name:'E',qty:0,price:10000,tier:'B'})};
