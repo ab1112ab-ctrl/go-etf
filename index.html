@@ -466,8 +466,9 @@ function compute(){
     s._w=ok?(T>0?s._v/T:0):null;
     s._cap=capOf(s);
     const cf=s._cap==null?null:s._cap/100;
-    s._max=(ok&&s._pk!=null&&cf!=null)?Calc.maxN(s._v,T,s._pk,cf):null;
-    s._a1=(ok&&s._pk!=null)?Calc.after(s._v,T,s._pk,1):null;
+    s._empty=ok&&T===0;   // 아직 보유 종목이 하나도 없음 → 비중 계산 의미 없음 (1주 = 100%)
+    s._max=(ok&&!s._empty&&s._pk!=null&&cf!=null)?Calc.maxN(s._v,T,s._pk,cf):null;
+    s._a1=(ok&&!s._empty&&s._pk!=null)?Calc.after(s._v,T,s._pk,1):null;
     s._st=status(s,cf);
     s._main=s._w!=null&&s._w*100>=num(D.set.mainTh);
   });
@@ -478,6 +479,7 @@ function status(s,cf){
   if(effTier(s)==='X') return ['stop','⛔ 제외 종목 · 매수 안 함'];
   if(!effTier(s)) return ['unk','⚪ 티어 미정'];
   if(s._w==null||s._pk==null) return ['unk','⚪ 모름 (가격·환율 필요)'];
+  if(s._empty) return ['ok','🟢 보초병 1주 가능 (아직 보유 종목 없음)'];
   const w=s._w;
   if(w>cf*(1+1e-9)) return ['stop','🔴 상한 초과 · 매수 멈춤'];
   if(w>=cf*(1-1e-9)) return ['stop','🔴 상한 도달 · 매수 멈춤'];
@@ -656,6 +658,7 @@ function simCalc(){
   const r=compute(); const n=Math.max(1,parseInt($('#simN').value)||1);
   const out=[];
   if(!r.ok||s._pk==null){ $('#simOut').innerHTML='<span>계산</span><b>모름 (가격·환율 필요)</b>'; return; }
+  if(s._empty){ $('#simOut').innerHTML=`<span>필요 금액</span><div>${won(n*s._pk)}</div><span>비중</span><div>아직 보유 종목이 없어 계산 안 함 (엑셀을 올리면 나와요)</div>`; return; }
   const after=Calc.after(s._v,r.T,s._pk,n);
   out.push(['지금 비중',pct(s._w)]);
   out.push([n+'주 사면',`<b>${pct(after)}</b> ${s._cap!=null&&after>s._cap/100+1e-12?'<span style="color:var(--stop)">⚠ 상한 넘음</span>':''}`]);
@@ -1001,6 +1004,8 @@ if(SELFTEST){
   ok('OK → 낮은 쪽 D로',D.stocks['KR:X'].tier,'D');
   ok('계정마다 저장 칸 다름',dataKey('aaaaaaaaaaaaaaaa11')!==dataKey('bbbbbbbbbbbbbbbb22'),true);
   ok('계정 없으면 예전 칸',dataKey(''),KEY);
+  D.stocks={'KR:E':newStock({key:'KR:E',name:'E',qty:0,price:10000,tier:'B'})};
+  ok('보유 0이면 보초병 가능(1주=100% 아님)',compute().act[0]._st[1],'🟢 보초병 1주 가능 (아직 보유 종목 없음)');
   (async()=>{
     const c=await encData({stocks:{a:{name:'삼성',_v:1}}},'pw123456');
     ok('암호문에 글자 안 보임',c.includes('삼성'),false);
