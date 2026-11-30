@@ -164,9 +164,10 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 'use strict';
 const KEY='myetf_v1';
 const SELFTEST=location.hash==='#selftest';
-const DEF_SET={caps:{S:5,A:4,B:3,C:2,D:1},mainTh:2,scoreMax:{ind:30,comp:25,growth:25,fin:20},cut:{A:80,B:65,C:50}};
+// 11/30 사장님: 가격도 총점에 포함 (산업25·경쟁력20·성장수익20·재무15·가격20 = 100), 등급 S90 A80 B65 C50 아래 D
+const DEF_SET={caps:{S:5,A:4,B:3,C:2,D:1},mainTh:2,scoreMax:{ind:25,comp:20,growth:20,fin:15,price:20},cut:{S:90,A:80,B:65,C:50}};
 const MAX_CAP=5;
-const SC_NAMES={ind:'산업',comp:'경쟁력',growth:'성장·수익',fin:'재무'};
+const SC_NAMES={ind:'산업 전망',comp:'경쟁력',growth:'성장·수익',fin:'재무',price:'가격(재무 대비 주가)'};
 const TIER_NAME={S:'S',A:'A',B:'B',C:'C',D:'D',X:'제외','':'미정'};
 const SECTORS=['반도체','2차전지','자동차·부품','조선','방산','바이오·제약','의료기기','인터넷·플랫폼','소프트웨어','게임·엔터','금융','화학','철강·소재','에너지','전력·전기장비','기계','건설','유통·소비재','음식료','통신','운송','기타'];
 const SUBS={'반도체':['칩','설계','장비','소재','부품']};
@@ -200,6 +201,7 @@ function fix(d){
   if(d.fx===undefined) d.fx=null;
   if(d.fxAuto===undefined) d.fxAuto=true;
   if(d.capsV!==2){ d.set.caps=Object.assign({},DEF_SET.caps); d.capsV=2; }   // 11/30 사장님: 등급별 상한 S5 A4 B3 C2 D1
+  if(d.scoreV!==2){ d.set.scoreMax=Object.assign({},DEF_SET.scoreMax); d.set.cut=Object.assign({},DEF_SET.cut); d.scoreV=2; }   // 가격 포함 총점
   return d;
 }
 function load(){
@@ -358,7 +360,7 @@ const Calc={
     for(const k in max){ const v=num(sc&&sc[k]); if(v==null) return null; t+=Math.max(0,Math.min(v,max[k])); }
     return t;
   },
-  suggest(total,cut){ if(total==null) return null; return total>=cut.A?'A':total>=cut.B?'B':total>=cut.C?'C':'D'; }
+  suggest(total,cut){ if(total==null) return null; return cut.S!=null&&total>=cut.S?'S':total>=cut.A?'A':total>=cut.B?'B':total>=cut.C?'C':'D'; }
 };
 function capOf(s){
   if(s.tier==='X') return 0;
@@ -366,17 +368,6 @@ function capOf(s){
   let c=num(s.capOv);
   if(c==null) c=num(D.set.caps[s.tier]);
   return Math.min(c??0,MAX_CAP);
-}
-function priceLevel(s){
-  const eps=num(s.eps); let per=num(s.per);
-  if(eps!=null&&eps<=0) return '판단 불가(적자)';
-  if(per!=null&&per<0) return '판단 불가(적자)';
-  if(s.lvl&&s.lvl!=='auto') return s.lvl+' (직접)';
-  if(per==null&&eps!=null&&s.price!=null) per=s.price/eps;
-  if(per==null) return '모름';
-  const lo=num(s.perLow),hi=num(s.perHigh);
-  if(lo==null||hi==null) return '기준 없음 (PER '+per.toFixed(1)+')';
-  return (per<=lo?'낮음':per>=hi?'높음':'보통')+' (PER '+per.toFixed(1)+')';
 }
 function compute(){
   const fx=num(D.fx);
@@ -498,7 +489,7 @@ function openMenu(){
 /* ---------- 상세 ---------- */
 function newStock(o){
   return Object.assign({key:'',name:'',code:'',market:'KR',cur:'KRW',qty:0,avg:null,price:null,pnl:null,ex:false,
-    tier:'',tierWhy:'',tierLog:[],capOv:null,sector:'',sub:'',sc:{},per:null,pbr:null,eps:null,perLow:null,perHigh:null,lvl:'auto',
+    tier:'',tierWhy:'',tierLog:[],capOv:null,sector:'',sub:'',sc:{},per:null,pbr:null,eps:null,
     report:'',reason:'',risk:'',broken:false,brokenWhy:'',addedAt:nowStr()},o||{});
 }
 let curKey=null, simN=1;
@@ -513,7 +504,6 @@ function recBox(s){
 ${r.reason?`<div style="margin:4px 0 6px;color:#1f2937">${esc(r.reason)}</div>`:''}
 <span class="sm">${esc(r.at||'')} 기준 공개 자료 · 참고용 · 최종 티어는 직접 고르세요</span>
 ${sc?`<details style="margin-top:6px"><summary>점수 자세히</summary>${sc}</details>`:''}
-${r.lvl?`<br>가격 수준 <b>${esc(r.lvl)}</b>${r.lvlWhy?' — '+esc(r.lvlWhy):''}`:''}
 ${r.unknown&&r.unknown.length?`<br>⚠ 확인 못 한 것: ${r.unknown.map(esc).join(', ')}`:''}
 ${r.src&&r.src.length?`<br><span class="sm">출처: ${r.src.map(esc).join(' · ')}</span>`:''}
 <br><button style="margin-top:8px" onclick="useRec()">추천 지표(PER 등)·섹터를 아래 칸에 채우기</button></div>`;
@@ -521,7 +511,7 @@ ${r.src&&r.src.length?`<br><span class="sm">출처: ${r.src.map(esc).join(' · '
 function useRec(){
   const r=D.stocks[curKey]&&D.stocks[curKey].rec; if(!r) return;
   for(const k in D.set.scoreMax) if(r.sc&&r.sc[k]!=null) $('#d_sc_'+k).value=r.sc[k];
-  ['per','pbr','eps','perLow','perHigh'].forEach(k=>{if(r[k]!=null)$('#d_'+k).value=r[k]});
+  ['per','pbr','eps'].forEach(k=>{if(r[k]!=null)$('#d_'+k).value=r[k]});
   if(r.sector&&!$('#d_sector').value) $('#d_sector').value=r.sector;
   if(r.sub&&!$('#d_sub').value) $('#d_sub').value=r.sub;
   scoreLive(); toast('채웠어요. 확인 후 저장을 누르세요');
@@ -545,7 +535,13 @@ ${key?`<div class="sm">${s.market==='US'?'🇺🇸 미국':'🇰🇷 국내'} ·
 ${key?recBox(s):''}
 <div class="grid">
 ${Object.keys(m).map(k=>`<label>${SC_NAMES[k]} (0~${m[k]})<input id="d_sc_${k}" type="number" min="0" max="${m[k]}" value="${v(s.sc&&s.sc[k])}" oninput="scoreLive()"></label>`).join('')}
-<label class="full">점수 합계 → 기준표 티어<b id="d_sc_total" style="font-size:16px;color:var(--ink)"></b></label>
+<label class="full">총점 (회사 + 가격) → 기준표 등급<b id="d_sc_total" style="font-size:16px;color:var(--ink)"></b></label>
+<details class="full"><summary class="sm">가격 점수 참고 지표 (PER·PBR·EPS)</summary><div class="grid" style="margin-top:6px">
+<label>PER<input id="d_per" type="number" step="any" value="${v(s.per)}"></label>
+<label>PBR<input id="d_pbr" type="number" step="any" value="${v(s.pbr)}"></label>
+<label>EPS <span>(현재가와 같은 통화)</span><input id="d_eps" type="number" step="any" value="${v(s.eps)}"></label>
+<label class="sm">적자(EPS 0 이하)면 PER로는 판단 불가 → PBR·매출 등으로 보거나 '정보 부족'</label>
+</div></details>
 <label>최종 티어${sel('d_tier',[['','미정'],['S','S ('+D.set.caps.S+'%)'],['A','A ('+D.set.caps.A+'%)'],['B','B ('+D.set.caps.B+'%)'],['C','C ('+D.set.caps.C+'%)'],['D','D ('+D.set.caps.D+'%)'],['X','제외 (산업 전망 나쁨)']],s.tier)}</label>
 <label>개별 상한 % <span>(비우면 티어 기본, 최대 5)</span><input id="d_capOv" type="number" step="0.1" min="0" max="5" value="${v(s.capOv)}"></label>
 <label class="full">티어 이유<textarea id="d_tierWhy" rows="2">${v(s.tierWhy)}</textarea></label>
@@ -554,15 +550,6 @@ ${Object.keys(m).map(k=>`<label>${SC_NAMES[k]} (0~${m[k]})<input id="d_sc_${k}" 
 <details style="margin-top:8px"><summary class="sm">변경 이력 ${(s.tierLog||[]).length}건</summary><div class="log">${(s.tierLog||[]).slice().reverse().map(x=>`${esc(x.at)} : ${esc(TIER_NAME[x.from]??x.from)} → <b>${esc(TIER_NAME[x.to]??x.to)}</b> (점수 ${x.score??'모름'}) — ${esc(x.why)}`).join('<br>')||'없음'}</div></details>
 </div>
 
-<div class="sect"><h4>💰 가격 수준 <span class="sm">(티어와 별개)</span></h4><div class="grid">
-<label>PER<input id="d_per" type="number" step="any" value="${v(s.per)}" placeholder="비우면 현재가÷EPS"></label>
-<label>PBR<input id="d_pbr" type="number" step="any" value="${v(s.pbr)}"></label>
-<label>EPS <span>(현재가와 같은 통화)</span><input id="d_eps" type="number" step="any" value="${v(s.eps)}"></label>
-<label>직접 판단${sel('d_lvl',[['auto','자동 (PER 기준)'],['낮음','낮음'],['보통','보통'],['높음','높음']],s.lvl||'auto')}</label>
-<label>PER 이하면 '낮음'<input id="d_perLow" type="number" step="any" value="${v(s.perLow)}"></label>
-<label>PER 이상이면 '높음'<input id="d_perHigh" type="number" step="any" value="${v(s.perHigh)}"></label>
-<label class="full">지금 판단: <b style="color:var(--ink);font-size:15px">${esc(priceLevel(s))}</b></label>
-</div></div>
 
 <div class="sect"><h4>📝 메모</h4><div class="grid">
 <label class="full">매수 이유<textarea id="d_reason" rows="2">${v(s.reason)}</textarea></label>
@@ -638,8 +625,8 @@ function saveDetail(){
   s.ex=g('d_ex')==='1'; s.capOv=capOv; s.tierWhy=g('d_tierWhy');
   s.sc={};for(const k in D.set.scoreMax) s.sc[k]=num(g('d_sc_'+k));
   s.sector=g('d_sector').trim(); s.sub=g('d_sub').trim();
-  ['per','pbr','eps','perLow','perHigh'].forEach(k=>s[k]=num(g('d_'+k)));
-  s.lvl=g('d_lvl'); s.report=g('d_report'); s.reason=g('d_reason'); s.risk=g('d_risk');
+  ['per','pbr','eps'].forEach(k=>s[k]=num(g('d_'+k)));
+  s.report=g('d_report'); s.reason=g('d_reason'); s.risk=g('d_risk');
   s.broken=g('d_broken')==='1'; s.brokenWhy=g('d_brokenWhy'); s.updAt=nowStr();
   if(isNew){
     s.code=normCode(g('d_code'),s.market);
@@ -667,7 +654,7 @@ ${['S','A','B','C','D'].map(t=>`<label>${t}<input id="s_cap_${t}" type="number" 
 <div class="sect"><h4>채점 배점</h4><div class="grid">
 ${Object.keys(S.scoreMax).map(k=>`<label>${SC_NAMES[k]}<input id="s_max_${k}" type="number" value="${S.scoreMax[k]}"></label>`).join('')}</div></div>
 <div class="sect"><h4>점수 → 티어</h4><div class="grid">
-${['A','B','C'].map(t=>`<label>${t}: 몇 점 이상<input id="s_cut_${t}" type="number" value="${S.cut[t]}"></label>`).join('')}<label class="sm">그 아래는 D</label></div></div>
+${['S','A','B','C'].map(t=>`<label>${t}: 몇 점 이상<input id="s_cut_${t}" type="number" value="${S.cut[t]}"></label>`).join('')}<label class="sm">그 아래는 D</label></div></div>
 <div class="btns"><span class="sp"></span><button onclick="closeM('mSet')">닫기</button><button class="p" onclick="saveSettings()">저장</button></div>`;
   openM('mSet');
 }
@@ -675,8 +662,8 @@ function saveSettings(){
   const caps={};
   for(const t of ['S','A','B','C','D']){const v=num($('#s_cap_'+t).value);if(v==null||v<0||v>MAX_CAP){toast(t+' 상한은 0~5% 사이로');return}caps[t]=v}
   const sm={};for(const k in D.set.scoreMax){const v=num($('#s_max_'+k).value);if(v==null||v<0){toast('배점을 확인해 주세요');return}sm[k]=v}
-  const cut={};for(const t of ['A','B','C']){const v=num($('#s_cut_'+t).value);if(v==null){toast('티어 기준을 확인해 주세요');return}cut[t]=v}
-  if(!(cut.A>cut.B&&cut.B>cut.C)){toast('A > B > C 순서로 넣어 주세요');return}
+  const cut={};for(const t of ['S','A','B','C']){const v=num($('#s_cut_'+t).value);if(v==null){toast('등급 기준을 확인해 주세요');return}cut[t]=v}
+  if(!(cut.S>cut.A&&cut.A>cut.B&&cut.B>cut.C)){toast('S > A > B > C 순서로 넣어 주세요');return}
   D.set={caps,mainTh:num($('#s_main').value)??2,scoreMax:sm,cut};
   save();closeM('mSet');render();toast('저장했어요');
 }
@@ -691,7 +678,7 @@ function exportList(){
   download('GO_ETF_종목목록_'+today().replace(/-/g,'').slice(2)+'.json',{at:nowStr(),items});
   toast('다운로드 폴더에 저장했어요. Claude에게 "GO ETF 추천해줘"라고 하세요');
 }
-// 추천 파일: {at, items:[{key|code|name, sc:{ind,comp,growth,fin}, why:{..}, total, tier, per,pbr,eps,perLow,perHigh, lvl, lvlWhy, sector, sub, src:[], unknown:[]}]}
+// 추천 파일: {at, items:[{key|code|name, grade:'B'|'B/C', reason, sc:{ind,comp,growth,fin,price}, why:{..}, total, per,pbr,eps, sector, sub, src:[], unknown:[]}]}
 function applyRec(obj){
   let n=0; const miss=[];
   for(const it of (obj.items||[])){
@@ -871,14 +858,17 @@ if(SELFTEST){
   ok('이미 상한이면 0주',Calc.maxN(300000,10000000,50000,0.03),0);
   ok('미국 1주 원화(100달러×1400)',Calc.pk({price:100,cur:'USD'},1400),140000);
   ok('환율 모르면 모름',Calc.pk({price:100,cur:'USD'},null),null);
-  ok('채점 합계',Calc.score({ind:25,comp:20,growth:20,fin:15},DEF_SET.scoreMax),80);
+  ok('배점 합 100',Object.values(DEF_SET.scoreMax).reduce((a,b)=>a+b,0),100);
+  ok('채점 합계(가격 포함)',Calc.score({ind:25,comp:20,growth:20,fin:15,price:0},DEF_SET.scoreMax),80);
+  ok('가격 빠지면 총점 모름',Calc.score({ind:25,comp:20,growth:20,fin:15},DEF_SET.scoreMax),null);
+  ok('90점→S',Calc.suggest(90,DEF_SET.cut),'S');
+  ok('89점→A',Calc.suggest(89,DEF_SET.cut),'A');
   ok('80점→A',Calc.suggest(80,DEF_SET.cut),'A');
+  ok('예전 배점도 새 배점으로',fix({set:{scoreMax:{ind:30,comp:25,growth:25,fin:20}},stocks:{}}).set.scoreMax.price,20);
   ok('64점→C',Calc.suggest(64,DEF_SET.cut),'C');
   ok('49점→D',Calc.suggest(49,DEF_SET.cut),'D');
   ok('채점 빠지면 모름',Calc.score({ind:25},DEF_SET.scoreMax),null);
   ok('개별 상한 9% 넣어도 5%',capOf({tier:'A',capOv:9}),5);
-  ok('적자 가격판단',priceLevel({eps:-100,price:1000}),'판단 불가(적자)');
-  ok('PER 자동 보통',priceLevel({eps:5000,price:60000,perLow:10,perHigh:15}),'보통 (PER 12.0)');
   // 환율 대조
   const f1=fxCheck({v:1335.52,at:'2026-11-29',src:'A'},{v:1334.9,at:'2026-11-27',src:'B'});
   ok('환율 두 곳 대조 OK',f1.v===1335.52&&!f1.warn,true);
