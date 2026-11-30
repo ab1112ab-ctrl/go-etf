@@ -716,7 +716,7 @@ function perfHover(e,svg){
   const t=$('#perfTip'); t.style.display='block'; t.style.left=Math.min(b.width-150,Math.max(0,px/g.W*b.width-60))+'px';
   t.innerHTML=`${esc(p.d)}<br><span style="color:#86b6ef">■</span> 내 ETF ${p.me==null?'-':p.me.toFixed(1)}<br><span style="color:#f4a07c">■</span> 코스피 ${p.k==null?'-':p.k.toFixed(1)}`;
 }
-const mcapTxt=m=>m>=10000?(m/10000).toFixed(m>=100000?0:1).replace(/\.0$/,'')+'조':fmt(m)+'억';
+// 종목명 옆 업종 표시 (도넛·막대와 같은 색)m>=10000?(m/10000).toFixed(m>=100000?0:1).replace(/\.0$/,'')+'조':fmt(m)+'억';
 function card(s){
   const g=s._st[0], cap=s._cap;
   const fill=(s._w!=null&&cap)?Math.min(100,s._w*100/cap*80):0;   // 상한 = 막대 80% 지점
@@ -724,13 +724,13 @@ function card(s){
   const rec=(s.tier&&rg&&!rg.split('/').includes(s.tier))?`<span class="b rec">🤖 ${esc(rg)} 추천</span>`:'';
   const price=s.price==null?'가격 모름':(s.cur==='USD'?'$'+fmt(s.price,2):fmt(s.price)+'원');
   return `<div class="c ${g}" onclick="openDetail('${esc(s.key)}')">
-<div class="r1">${tierChip(s)}${s._main?'<span class="b main">주력</span>':''}${rec}<span class="nm">${esc(s.name)}</span><span class="w">${pct(s._w,1)}</span></div>
+<div class="r1">${tierChip(s)}${s._main?'<span class="b main">주력</span>':''}${rec}<span class="nm">${esc(s.name)}</span>${secChip(s)}<span class="w">${pct(s._w,1)}</span></div>
 <div class="bar ${g}"><i style="width:${fill}%"></i>${cap?'<u style="left:80%"></u>':''}</div>
 <div class="barl"><span>${s.market==='US'?'🇺🇸':'🇰🇷'} ${fmt(s.qty||0)}주 · ${price}</span><span>${cap==null?'상한 모름':'상한 '+cap+'%'}</span></div>
 <span class="st ${g}">${s._st[1]}</span>
 ${s.recNew?`<div class="meta" style="margin-top:6px;color:#b45309;font-weight:700">🔔 ${esc(effTier(s)||'미정')} → ${esc(gradeOf(s.recNew))} ${'SABCDE'.indexOf(lowTier(gradeOf(s.recNew)))<'SABCDE'.indexOf(effTier(s)||'E')?'상향':'하향'} 추천 · 눌러서 확인</div>`:''}
 ${rg&&s.rec.reason?`<div class="meta" style="margin-top:6px;color:#4338ca">🤖 ${esc(s.rec.reason)}${s.rec.kind==='month'?' <span class="sm">('+esc(s.rec.at.slice(0,7))+' 점검)</span>':''}</div>`:''}
-<div class="meta" style="margin-top:6px">${s._v?won(s._v)+' · ':''}${s.rec&&s.rec.mcap?'시총 '+mcapTxt(s.rec.mcap)+' · ':''}${esc(s.sector||'섹터 모름')}${s.sub?' / '+esc(s.sub):''}${s._a1!=null&&g==='ok'?' · 1주 사면 '+pct(s._a1):''}</div>
+<div class="meta" style="margin-top:6px">${s._v?won(s._v)+' · ':''}${s.rec&&s.rec.mcap?'시총 '+mcapTxt(s.rec.mcap)+' · ':''}${s.sub?esc(s.sub):(s.sector?'':'섹터 모름')}${s._a1!=null&&g==='ok'?' · 1주 사면 '+pct(s._a1):''}</div>
 </div>`;
 }
 function unEx(k){const s=D.stocks[k];if(!s)return;s.ex=false;D.excl[k]=false;save();render();toast(s.name+' → 개별종목으로 옮김')}
@@ -782,7 +782,7 @@ function openDetail(key){
   compute();
   $('#detailBox').innerHTML=`
 <h3>${key?esc(s.name):'➕ 새 종목'}</h3>
-${key?`<div class="sm">${s.market==='US'?'🇺🇸 미국':'🇰🇷 국내'} · ${esc(s.code||'')} · ${tierChip(s)} ${s._main?'<span class="b main">주력</span>':''}</div>
+${key?`<div class="sm">${s.market==='US'?'🇺🇸 미국':'🇰🇷 국내'} · ${esc(s.code||'')} · ${tierChip(s)} ${secChip(s)} ${s._main?'<span class="b main">주력</span>':''}</div>
 <span class="st ${s._st[0]}">${s._st[1]}</span>
 <div class="sect"><h4>🧮 매수 계산</h4><div class="calc">
 <div class="row">몇 주 살까? <span class="step"><button onclick="simStep(-1)">−</button><input id="simN" type="number" min="1" value="1" oninput="simCalc()"><button onclick="simStep(1)">+</button></span></div>
