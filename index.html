@@ -62,7 +62,7 @@ textarea{resize:vertical}
 /* 섹터 */
 .sec{background:#fff;border-radius:14px;padding:14px;margin-top:14px}
 .sec h3{margin:0 0 10px;font-size:15px}
-.srow{display:grid;grid-template-columns:110px 1fr 60px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.srow{display:grid;grid-template-columns:100px 1fr 118px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
 .srow .sb{height:8px;background:#f3f4f6;border-radius:99px;overflow:hidden}.srow .sb i{display:block;height:100%;background:#6366f1}
 .foot{font-size:12px;color:var(--sub);margin-top:14px;line-height:1.6}
 /* 창 */
@@ -619,7 +619,7 @@ ${diff!=null?`<tr><td colspan="2"><b>시장 대비</b> <span class="sm">(같은 
   `<details><summary class="sm">표로 보기</summary><table style="width:100%;font-size:12px">${pts.map(p=>`<tr><td>${esc(p.d)}</td><td style="text-align:right">내 ETF ${p.me==null?'-':p.me.toFixed(1)}</td><td style="text-align:right">코스피 ${p.k==null?'-':p.k.toFixed(1)}</td></tr>`).join('')}</table></details>`;
 }
 function perfSvg(pts){
-  const W=640,H=220,L=40,R=64,Tp=12,B=26, xs=pts.map(p=>new Date(p.d).getTime());
+  const W=640,H=220,L=40,R=104,Tp=12,B=26, xs=pts.map(p=>new Date(p.d).getTime());
   const vals=pts.flatMap(p=>[p.me,p.k]).filter(v=>v!=null), lo=Math.min(100,...vals), hi=Math.max(100,...vals), pad=Math.max(1,(hi-lo)*0.12);
   const y0=lo-pad, y1=hi+pad, x0=xs[0], x1=xs[xs.length-1]||x0+1;
   const X=t=>L+(x1===x0?0:(t-x0)/(x1-x0))*(W-L-R), Y=v=>Tp+(1-(v-y0)/(y1-y0))*(H-Tp-B);
