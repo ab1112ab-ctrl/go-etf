@@ -603,7 +603,7 @@ function render(){
   const tsum=Object.values(tg).reduce((a,b)=>a+(num(b)||0),0);
   const scale=Math.max(25,...gs.map(([k,o])=>Math.max(o.w*100,tg[k]||0)))*1.1;   // 막대 끝 = 가장 큰 값보다 조금 크게
   $('#sec').innerHTML=`<h3 style="display:flex;align-items:center">🏭 업종 비중 <span class="sm" style="margin-left:6px">(지금 vs 🎯목표 · 참고용, 매수 막지 않음)</span><button style="margin-left:auto" onclick="openSecT()">🎯 목표 정하기</button></h3>`+
-    (r.ok&&r.T>0?donutHtml(r,secWeights(r)):'')+
+    (r.ok&&r.T>0?donutHtml(r,secWeights(r)):'<div class="warn" style="margin:4px 0 10px">🍩 보유 종목이 아직 0주라 도넛 그래프가 안 보여요. 키움 엑셀을 올리면(또는 수량을 넣으면) 바로 나와요.</div>')+
     (gs.map(([k,o])=>{const t=num(tg[k]), w=o.w*100, d=t==null?null:w-t;
       const msg=t==null?'<span class="sm">목표 없음</span>':Math.abs(d)<1?'<span style="color:var(--ok)">목표 근처</span>':d<0?`<span style="color:var(--pri)">목표까지 ${(-d).toFixed(1)}%p</span>`:`<span style="color:var(--warn)">목표보다 +${d.toFixed(1)}%p</span>`;
       return `<div class="srow"><div>${esc(k)} <span class="sm">${o.n}</span></div><div><div class="sb" style="position:relative;overflow:visible"><i style="width:${r.ok?Math.min(100,w/scale*100):0}%;background:${secColor(k)}"></i>${t!=null?`<u style="position:absolute;top:-3px;bottom:-3px;width:2px;background:#111827;left:${Math.min(100,t/scale*100)}%"></u>`:''}</div><div class="sm">${Object.entries(o.sub).sort((a,b)=>b[1]-a[1]).map(([a,b])=>esc(a)+' '+(r.ok?pct(b,1):'')).join(' · ')}</div></div><div style="text-align:right"><b>${r.ok?w.toFixed(1)+'%':'모름'}</b>${t!=null?'<span class="sm"> / '+t+'%</span>':''}<div class="sm">${msg}</div></div></div>`}).join('')||'<div class="sm">-</div>')+
