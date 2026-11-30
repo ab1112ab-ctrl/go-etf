@@ -551,7 +551,7 @@ function status(s,cf){
 const grp=s=>s._st[0]==='warn'?'stop':s._st[0];
 
 /* ---------- 화면 ---------- */
-let tab='all',sortKey=localStorage.getItem('goetf_sort')||'w';
+let tab='all',sortKey=localStorage.getItem('goetf_sort')||'tier'; if(!['tier','room','name'].includes(sortKey)) sortKey='tier';   // 12/1: 티어순+비중순 하나로
 function tierBadge(t){return `<span class="b t${t||'_'}">${TIER_NAME[t||'']}</span>`}
 // 카드·상세용: 직접 고른 티어 / 🤖추천 따름 / 미정
 function tierChip(s){if(s.tier)return tierBadge(s.tier);const t=recTier(s);return t?tierBadge(t)+'<span class="sm" title="Claude 추천 따름">🤖</span>':tierBadge('')}
@@ -581,11 +581,11 @@ function render(){
   const ex=Object.values(D.stocks).filter(s=>s.ex);
   const tabs=[['all','전체 '+r.act.length],['ok','🟢 살 수 있음'],['stop','🔴 멈춤'],['unk','⚪ 미정'],['ex','💵 현금 '+ex.length]];
   $('#tabs').innerHTML=tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="setTab('${k}')">${l}</button>`).join('')+
-    `<select onchange="setSort(this.value)">${[['w','비중 큰 순'],['room','살 수 있는 주수 순'],['tier','티어 순'],['name','이름 순']].map(([k,l])=>`<option value="${k}"${sortKey===k?' selected':''}>${l}</option>`).join('')}</select>`;
+    `<select onchange="setSort(this.value)">${[['tier','티어 → 비중 큰 순'],['room','살 수 있는 주수 순'],['name','이름 순']].map(([k,l])=>`<option value="${k}"${sortKey===k?' selected':''}>${l}</option>`).join('')}</select>`;
   // 카드
   let rows;
   if(tab==='ex') rows=ex; else rows=r.act.filter(s=>tab==='all'||grp(s)===tab);
-  const sv={w:s=>-(s._w??-1),room:s=>-(s._max??-1),tier:s=>'SABCDEX'.indexOf(effTier(s)||'Z')+((s._w||0)*-1e-3),name:s=>s.name};
+  const sv={w:s=>-(s._w??-1),room:s=>-(s._max??-1),tier:s=>{const i='SABCDEX'.indexOf(effTier(s)||'?');return (i<0?9:i)*10-(s._w||0)},name:s=>s.name};
   rows=rows.slice().sort((a,b)=>{const x=sv[sortKey](a),y=sv[sortKey](b);return x>y?1:x<y?-1:0});
   if(tab==='ex'){
     $('#list').innerHTML=`<div class="c"><div class="r1"><span class="nm">💵 예수금 (직접 입력)</span><span class="w">${pct(r.ok&&r.T>0?(num(D.cash)||0)/r.T:null,1)}</span></div>
