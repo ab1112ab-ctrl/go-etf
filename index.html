@@ -164,7 +164,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 'use strict';
 const KEY='myetf_v1';
 const SELFTEST=location.hash==='#selftest';
-const DEF_SET={caps:{S:5,A:5,B:3,C:1,D:0.5},mainTh:2,scoreMax:{ind:30,comp:25,growth:25,fin:20},cut:{A:80,B:65,C:50}};
+const DEF_SET={caps:{S:5,A:4,B:3,C:2,D:1},mainTh:2,scoreMax:{ind:30,comp:25,growth:25,fin:20},cut:{A:80,B:65,C:50}};
 const MAX_CAP=5;
 const SC_NAMES={ind:'산업',comp:'경쟁력',growth:'성장·수익',fin:'재무'};
 const TIER_NAME={S:'S',A:'A',B:'B',C:'C',D:'D',X:'제외','':'미정'};
@@ -199,6 +199,7 @@ function fix(d){
   d.excl=d.excl||{};
   if(d.fx===undefined) d.fx=null;
   if(d.fxAuto===undefined) d.fxAuto=true;
+  if(d.capsV!==2){ d.set.caps=Object.assign({},DEF_SET.caps); d.capsV=2; }   // 11/30 사장님: 등급별 상한 S5 A4 B3 C2 D1
   return d;
 }
 function load(){
