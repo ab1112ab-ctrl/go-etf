@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111827">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <title>GO ETF</title>
 <style>
 :root{--bg:#f3f4f6;--card:#fff;--ink:#111827;--sub:#6b7280;--line:#e5e7eb;--ok:#059669;--okbg:#ecfdf5;--stop:#dc2626;--stopbg:#fef2f2;--warn:#d97706;--warnbg:#fffbeb;--unk:#6b7280;--unkbg:#f3f4f6;--pri:#2563eb}
@@ -321,10 +322,17 @@ function mergeRec(RD){
     const s=D.stocks[k]; if(!s||!it||!it.at) continue;
     if(!s.rec){ s.rec=it; ch=true; if(!s.sector&&it.sector)s.sector=it.sector; if(!s.sub&&it.sub)s.sub=it.sub; continue; }
     if(it.at<=String(s.rec.at||'')||it.at===s.recSeen||(s.recNew&&s.recNew.at===it.at)) continue;
-    if(gradeOf(it)===gradeOf(s.rec)){ s.rec=it; ch=true; }
+    if(sameTier(s,it)){ s.rec=it; delete s.recNew; ch=true; }   // 적용 등급이 그대로면 묻지 않음 (예: A/B → B)
     else { s.recNew=it; ch=true; }
   }
+  for(const s of Object.values(D.stocks)) if(s.recNew&&sameTier(s,s.recNew)){ s.rec=s.recNew; delete s.recNew; ch=true; }   // 예전에 잘못 뜬 'B→B' 정리
   return ch;
+}
+// 새 추천을 받아도 실제 적용 등급이 바뀌지 않으면 true
+function sameTier(s,it){
+  const g=gradeOf(it); if(!g) return true;
+  if(s.tier) return g.split('/').includes(s.tier);
+  return lowTier(g)===lowTier(gradeOf(s.rec));
 }
 function recAccept(ok){
   const s=D.stocks[curKey]; if(!s||!s.recNew) return;
@@ -1060,7 +1068,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelect
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on')}));
 
 render();
-if(!SELFTEST){ syncShow('연동됨'); if(syncPw) pull(); autoFx(); }
+if(!SELFTEST){ syncShow('연동됨'); if(syncPw) pull(); autoFx();
+  if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{}); }   // 휴대폰 '앱 설치'용
 
 /* ---------- 자체 검증 (#selftest 로 열 때만, 데이터 안 건드림) ---------- */
 if(SELFTEST){
@@ -1154,6 +1163,11 @@ if(SELFTEST){
   mergeRec({items:{'KR:X':{grade:'C/D',reason:'더 나빠짐',at:'2027-03-01'}}});
   recAccept(true);
   ok('OK → 낮은 쪽 D로',D.stocks['KR:X'].tier,'D');
+  D.stocks['KR:Y']=newStock({key:'KR:Y',name:'Y',rec:{grade:'A/B',at:'2027-01-01'}});
+  mergeRec({items:{'KR:Y':{grade:'B',reason:'5등급',at:'2027-02-01'}}});
+  ok('A/B → B는 묻지 않음',!!D.stocks['KR:Y'].recNew+'|'+effTier(D.stocks['KR:Y']),'false|B');
+  D.stocks['KR:Y'].recNew={grade:'B',at:'2027-02-02'}; mergeRec({items:{}});
+  ok('예전 B→B 알림 정리',!!D.stocks['KR:Y'].recNew,false);
   ok('계정마다 저장 칸 다름',dataKey('aaaaaaaaaaaaaaaa11')!==dataKey('bbbbbbbbbbbbbbbb22'),true);
   ok('계정 없으면 예전 칸',dataKey(''),KEY);
   D.stocks={'KR:E':newStock({key:'KR:E',name:'E',qty:0,price:10000,tier:'B'})};
