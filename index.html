@@ -204,14 +204,31 @@ function fix(d){
   if(d.scoreV!==2){ d.set.scoreMax=Object.assign({},DEF_SET.scoreMax); d.set.cut=Object.assign({},DEF_SET.cut); d.scoreV=2; }   // 가격 포함 총점
   return d;
 }
+/* ---------- 계정 (본인·어머니 계좌 등을 한 기기에서 따로 — 데이터·연동 칸 모두 분리) ---------- */
+const LOGINS_KEY='goetf_logins', CUR_KEY='goetf_cur', PW_KEY='goetf_login';
+let LOGINS=[], CUR='', syncPw=null, syncName='', syncId='', syncRid='', pushT=null, busy=false;
+const dataKey=id=>id?KEY+'@'+id.slice(0,16):KEY;
+function useLogin(o){ syncName=o?o.n:''; syncPw=o?o.p:null; syncId=o?o.id:''; syncRid=''; CUR=o?o.id:''; if(!SELFTEST) localStorage.setItem(CUR_KEY,CUR); }
+function saveLogins(){ localStorage.setItem(LOGINS_KEY,JSON.stringify(LOGINS)); }
+(()=>{ if(SELFTEST) return;
+  try{LOGINS=JSON.parse(localStorage.getItem(LOGINS_KEY)||'[]')}catch(e){LOGINS=[]}
+  try{ // 예전(계정 하나) 방식 → 계정 목록으로 옮김, 그 기기 데이터도 그 계정 것으로
+    const o=JSON.parse(localStorage.getItem(PW_KEY)||sessionStorage.getItem(PW_KEY)||'null');
+    if(o&&o.id&&!LOGINS.some(x=>x.id===o.id)){ LOGINS.push({n:o.n,p:o.p,id:o.id}); saveLogins(); localStorage.setItem(CUR_KEY,o.id);
+      if(localStorage.getItem(KEY)&&!localStorage.getItem(dataKey(o.id))) localStorage.setItem(dataKey(o.id),localStorage.getItem(KEY)); }
+    localStorage.removeItem(PW_KEY); sessionStorage.removeItem(PW_KEY);
+  }catch(e){}
+  const c=localStorage.getItem(CUR_KEY)||'';
+  useLogin(LOGINS.find(x=>x.id===c)||null);
+})();
 function load(){
   if(SELFTEST) return fix({});
-  try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.stocks) return fix(d)}catch(e){}
+  try{const d=JSON.parse(localStorage.getItem(dataKey(CUR)));if(d&&d.stocks) return fix(d)}catch(e){}
   return fix({});
 }
 let D=load();
 const ser=d=>JSON.stringify(d,(k,v)=>k.startsWith('_')?undefined:v);
-function store(){ if(!SELFTEST) localStorage.setItem(KEY,ser(D)); }
+function store(){ if(!SELFTEST) localStorage.setItem(dataKey(CUR),ser(D)); }
 function save(){
   if(SELFTEST) return;
   D.savedAt=nowStr(); D.savedAtMs=Date.now();
@@ -220,9 +237,6 @@ function save(){
 
 /* ---------- 휴대폰·PC 연동 (비밀번호로 잠가서 GO ETF 시트에 보관 — 한결ERP와 별개) ---------- */
 const SYNC_URL='https://script.google.com/macros/s/AKfycbzXNQaFWgi4_Pv6r45esQIBg0y7kU1twFTYgcwCbsU41_pETMUa42T4A8EMdEkGgFJ7/exec';
-const PW_KEY='goetf_login';
-let syncPw=null, syncName='', syncId='', pushT=null, busy=false;
-(()=>{ if(SELFTEST) return; try{const o=JSON.parse(localStorage.getItem(PW_KEY)||sessionStorage.getItem(PW_KEY)||'null'); if(o){syncName=o.n;syncPw=o.p;syncId=o.id}}catch(e){} })();
 async function makeId(name,pw){
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('GOETF-id:'+name.trim()),iterations:200000,hash:'SHA-256'},base,256);
@@ -244,27 +258,31 @@ async function decData(str,pw){
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(o.i)},await pwKey(pw,b64u8(o.s)),b64u8(o.c));
   return JSON.parse(new TextDecoder().decode(pt));
 }
-function syncShow(m){const b=$('#sync');if(b)b.textContent=syncPw?'☁ '+esc(syncName)+' · '+m:'☁ 연동 꺼짐'}
+function syncShow(m){const b=$('#sync');if(b)b.textContent=syncPw?'👤 '+syncName+' · '+m:'👤 계정 · 연동 꺼짐'}
 function schedulePush(){ if(!syncPw) return; clearTimeout(pushT); pushT=setTimeout(push,1500); syncShow('저장 대기'); }
 async function push(){
   if(!syncPw) return;
+  const id=syncId, pw=syncPw, d=D;   // 도중에 계정을 바꿔도 섞이지 않게 붙잡아 둠
   try{
     syncShow('올리는 중');
-    const stamp=D.savedAtMs||Date.now();
-    const value=await encData(D,syncPw);
-    const r=await (await fetch(SYNC_URL,{method:'POST',body:JSON.stringify({id:syncId,value,updated:stamp})})).json();
+    const stamp=d.savedAtMs||Date.now();
+    const value=await encData(d,pw);
+    const r=await (await fetch(SYNC_URL,{method:'POST',body:JSON.stringify({id,value,updated:stamp})})).json();
     if(!r.ok) throw new Error(r.error||'실패');
-    D.syncAt=stamp; store(); syncShow('연동됨');
-  }catch(e){syncShow('올리기 실패');setTimeout(push,30000)}
+    if(D===d){ D.syncAt=stamp; store(); syncShow('연동됨'); }
+  }catch(e){syncShow('올리기 실패');setTimeout(()=>{if(syncId===id)push()},30000)}
 }
 async function pull(){
   if(!syncPw||busy) return; busy=true;
+  const id=syncId;
   try{
     syncShow('받는 중');
-    const e=await (await fetch(SYNC_URL+'?id='+syncId+'&t='+Date.now())).json();
+    const e=await (await fetch(SYNC_URL+'?id='+id+'&t='+Date.now())).json();
+    if(syncId!==id) return;   // 받는 사이 계정을 바꿈
     if(!e.ok) throw new Error(e.error||'서버');
     if(!e.value){ await push(); return; }
     const remote=await decData(e.value,syncPw);
+    if(syncId!==id) return;
     const rAt=remote.savedAtMs||e.updated||0, lAt=D.savedAtMs||0;
     if(rAt>lAt){
       localStorage.setItem(KEY+'_before_sync',ser(D));
@@ -273,18 +291,18 @@ async function pull(){
     else syncShow('연동됨');
     await pullRec();
   }catch(err){
-    if(err.name==='OperationError'){ syncPw=null; localStorage.removeItem(PW_KEY); sessionStorage.removeItem(PW_KEY); syncShow(''); toast('데이터를 못 열었어요. 이름·비밀번호를 다시 넣어 주세요'); }
+    if(err.name==='OperationError'){ syncShow('비밀번호 확인'); toast('데이터를 못 열었어요. 👤 계정에서 이 계정을 빼고 이름·비밀번호를 다시 넣어 주세요'); }
     else syncShow('연결 안 됨');
   } finally {busy=false}
 }
 /* ---------- PC 추천 도우미가 남긴 '추천 칸' 읽기 (사장님 데이터와 따로, 같은 비밀번호) ---------- */
-let syncRid='';
 async function pullRec(){
   if(!syncPw) return;
   if(!syncRid) syncRid=await makeId(syncName+'#rec',syncPw);
   const e=await (await fetch(SYNC_URL+'?id='+syncRid+'&t='+Date.now())).json();
   if(!e.ok||!e.value) return;
-  const RD=await decData(e.value,syncPw);
+  const id=syncId, RD=await decData(e.value,syncPw);
+  if(syncId!==id) return;
   if(mergeRec(RD)){ save(); render(); }
 }
 const gradeOf=r=>{const g=String((r&&(r.grade||r.tier))||'').toUpperCase().replace(/\s*(OR|~|,)\s*/g,'/');return /^[SABCD](\/[SABCD])?$/.test(g)?g:''};
@@ -317,27 +335,46 @@ function recAccept(ok){
   save(); closeM('mDetail'); render(); toast(ok?'등급을 바꿨어요':'그대로 뒀어요');
 }
 function openSync(){
-  $('#setBox').innerHTML=`<h3>☁ 휴대폰·PC 연동</h3>
-<p class="sm" style="font-size:14px;line-height:1.6">데이터를 <b>비밀번호로 잠가서</b> GO ETF 시트에 보관해요. 비밀번호 없이는 구글도 못 읽어요.<br>
-PC와 휴대폰에 <b>같은 이름·비밀번호</b>를 넣으면 서로 맞춰져요. 가족은 각자 다른 이름·비밀번호를 쓰면 따로 보관돼요.<br>
-⚠ 비밀번호를 잊으면 연동 데이터는 못 열어요 (이 기기 데이터·백업 파일은 그대로).</p>
-${syncPw?`<p>지금 <b>${esc(syncName)}</b> 으로 연동 중</p>`:''}
-<div class="grid"><label>이름<input id="pwName" value="${esc(syncName)}" placeholder="예: 정훈"></label>
-<label>비밀번호 (6자 이상)<input id="pw1" type="password" autocomplete="new-password"></label>
-<label class="full">이 기기에 기억<select id="pwRem"><option value="1">기억 (다음에 안 물음)</option><option value="0">이번만</option></select></label></div>
-<div class="btns">${syncPw?'<button class="d" onclick="syncOff()">이 기기 연동 끄기</button>':''}<span class="sp"></span><button onclick="closeM(\'mSet\')">닫기</button><button class="p" onclick="syncOn()">연동 켜기</button></div>`;
+  $('#setBox').innerHTML=`<h3>👤 계정 (계좌별로 따로)</h3>
+<p class="sm" style="font-size:14px;line-height:1.6">계정마다 종목·메모·추천이 <b>완전히 따로</b> 보관돼요 (예: 본인 / 어머니).<br>
+데이터는 <b>비밀번호로 잠가서</b> GO ETF 시트에 보관 → 구글도 못 읽어요. PC·휴대폰에 <b>같은 이름·비밀번호</b>를 넣으면 맞춰져요.<br>
+⚠ 비밀번호를 잊으면 그 계정 연동 데이터는 못 열어요.</p>
+${LOGINS.length?LOGINS.map(o=>`<div style="display:flex;align-items:center;gap:8px;background:${o.id===CUR?'#ecfdf5':'#f9fafb'};border-radius:10px;padding:10px 12px;margin:6px 0">
+<b style="flex:1">${o.id===CUR?'✅ ':''}${esc(o.n)}</b>${o.id===CUR?'<span class="sm">지금 보는 중</span>':`<button class="p" onclick="switchAcc('${o.id}')">이 계정 보기</button>`}<button class="g" onclick="removeAcc('${o.id}')">빼기</button></div>`).join(''):'<p>아직 계정이 없어요 (이 기기에만 저장 중).</p>'}
+<div class="sect"><h4>➕ 계정 추가 ${LOGINS.length?'':'(연동 켜기)'}</h4><div class="grid">
+<label>이름<input id="pwName" placeholder="${LOGINS.length?'예: 어머니':'예: 정훈'}"></label>
+<label>비밀번호 (6자 이상)<input id="pw1" type="password" autocomplete="new-password"></label></div>
+${LOGINS.length?'<p class="sm">새 계정은 빈 화면에서 시작해요. 그 계좌 엑셀을 올리면 돼요.</p>':'<p class="sm">지금 이 기기에 있는 종목이 이 계정으로 들어가요.</p>'}</div>
+<div class="btns"><span class="sp"></span><button onclick="closeM('mSet')">닫기</button><button class="p" onclick="syncOn()">추가하고 보기</button></div>`;
   openM('mSet');
 }
+async function flushPush(){ if(pushT){ clearTimeout(pushT); pushT=null; await push(); } }
 async function syncOn(){
   const name=$('#pwName').value.trim(), pw=$('#pw1').value;
   if(!name){toast('이름을 넣어 주세요');return}
   if(pw.length<6){toast('비밀번호는 6자 이상');return}
   syncShow('준비 중');
-  syncName=name; syncPw=pw; syncId=await makeId(name,pw); syncRid='';
-  ($('#pwRem').value==='1'?localStorage:sessionStorage).setItem(PW_KEY,JSON.stringify({n:name,p:pw,id:syncId}));
-  closeM('mSet'); pull();
+  const id=await makeId(name,pw);
+  await flushPush();
+  if(!LOGINS.length&&!CUR&&localStorage.getItem(KEY)&&!localStorage.getItem(dataKey(id)))
+    localStorage.setItem(dataKey(id),localStorage.getItem(KEY));   // 첫 계정: 지금까지 이 기기 데이터를 그 계정으로
+  LOGINS=LOGINS.filter(x=>x.id!==id); LOGINS.push({n:name,p:pw,id}); saveLogins();
+  useLogin(LOGINS[LOGINS.length-1]); D=load(); render();
+  closeM('mSet'); toast(name+' 계정으로 보는 중'); pull();
 }
-function syncOff(){syncPw=null;localStorage.removeItem(PW_KEY);sessionStorage.removeItem(PW_KEY);closeM('mSet');syncShow('');toast('이 기기 연동 끔 (데이터는 그대로)')}
+async function switchAcc(id){
+  await flushPush();
+  useLogin(LOGINS.find(x=>x.id===id)||null); D=load(); render(); syncShow('연동됨');
+  closeM('mSet'); toast(syncName+' 계정으로 바꿨어요'); pull();
+}
+async function removeAcc(id){
+  const o=LOGINS.find(x=>x.id===id); if(!o) return;
+  if(!await ask(o.n+' 계정을 이 기기에서 뺄까요?\n(GO ETF 시트에 있는 데이터는 그대로 — 같은 이름·비밀번호로 다시 넣으면 돌아와요)')) return;
+  if(id===CUR) await flushPush();
+  LOGINS=LOGINS.filter(x=>x.id!==id); saveLogins();
+  if(id===CUR){ useLogin(LOGINS[0]||null); D=load(); render(); if(syncPw) pull(); }
+  syncShow('연동됨'); openSync();
+}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){pull();autoFx()}});
 let askCb=null;
 function ask(msg){return new Promise(res=>{$('#askMsg').textContent=msg;askCb=res;openM('mAsk')})}
@@ -527,7 +564,7 @@ function openMenu(){
 <button onclick="closeM('mSet');exportList()">📤 종목 목록 내보내기 <span class="sm">(Claude에게 추천 받을 때)</span></button>
 <button onclick="closeM('mSet');$('#recFile').click()">🤖 Claude 추천 불러오기</button>
 <button onclick="closeM('mSet');openFx()">💵 환율</button>
-<button onclick="closeM('mSet');openSync()">☁ 휴대폰·PC 연동</button>
+<button onclick="closeM('mSet');openSync()">👤 계정 바꾸기·추가 (본인 / 어머니) · 연동</button>
 <button onclick="closeM('mSet');backup()">💾 백업 (파일로 저장)</button>
 <button onclick="closeM('mSet');$('#restoreFile').click()">♻ 백업에서 되살리기</button>
 <button onclick="closeM('mSet');openSettings()">⚙ 상한·채점 기준 설정</button>
@@ -962,6 +999,8 @@ if(SELFTEST){
   mergeRec({items:{'KR:X':{grade:'C/D',reason:'더 나빠짐',at:'2027-03-01'}}});
   recAccept(true);
   ok('OK → 낮은 쪽 D로',D.stocks['KR:X'].tier,'D');
+  ok('계정마다 저장 칸 다름',dataKey('aaaaaaaaaaaaaaaa11')!==dataKey('bbbbbbbbbbbbbbbb22'),true);
+  ok('계정 없으면 예전 칸',dataKey(''),KEY);
   (async()=>{
     const c=await encData({stocks:{a:{name:'삼성',_v:1}}},'pw123456');
     ok('암호문에 글자 안 보임',c.includes('삼성'),false);
