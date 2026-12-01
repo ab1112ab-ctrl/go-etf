@@ -40,7 +40,7 @@ textarea{resize:vertical}
 .tabs{display:flex;gap:6px;margin:14px 0 10px;overflow-x:auto;align-items:center;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
 .tabs button{background:#fff;border:1px solid var(--line);border-radius:99px;padding:7px 14px;white-space:nowrap;font-size:14px}
 .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.secbar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-4px 0 10px}.secbar::-webkit-scrollbar{display:none}.secbar button{background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 12px;white-space:nowrap;font-size:13px}.secbar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}width:auto;margin-left:auto;border-radius:99px;font-size:13px;padding:6px 10px}
+.qbox{margin:14px 0 -4px}.qbox input{border-radius:99px;padding:10px 16px;font-size:15px;border:1px solid var(--line);background:#fff}display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-4px 0 10px}.secbar::-webkit-scrollbar{display:none}.secbar button{background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 12px;white-space:nowrap;font-size:13px}.secbar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}width:auto;margin-left:auto;border-radius:99px;font-size:13px;padding:6px 10px}
 /* 카드 */
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
 .c{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 2px #0000000d;cursor:pointer;border-left:5px solid var(--unk)}
@@ -117,7 +117,7 @@ textarea{resize:vertical}
 </div></div>
 <div class="wrap">
   <div id="warns"></div>
-  <div class="tabs" id="tabs"></div><div id="secbar" class="secbar"></div>
+  <div class="qbox"><input id="q" type="search" placeholder="🔍 종목 검색 (이름·코드·섹터, 초성도 돼요: ㅅㅅㅈㅈ)" oninput="clearTimeout(window.__qt);window.__qt=setTimeout(render,200)"></div><div class="tabs" id="tabs"></div><div id="secbar" class="secbar"></div>
   <div class="list" id="list"></div>
   <div class="sec" id="perf"></div>
   <div class="sec" id="sec"></div>
@@ -588,7 +588,9 @@ function render(){
   $('#secbar').innerHTML=sortKey==='sector'&&tab!=='ex'?secChips(r):'';
   // 카드
   let rows;
+  const qEl=document.getElementById('q'), qv=(qEl&&qEl.value||'').trim();
   if(tab==='ex') rows=ex; else rows=r.act.filter(s=>(tab==='all'||grp(s)===tab)&&(sortKey!=='sector'||!secPick||(s.sector||'모름')===secPick));
+  if(qv) rows=rows.filter(s=>qMatch(s,qv));
   const tv=s=>{const i='SABCDEX'.indexOf(effTier(s)||'?');return (i<0?9:i)*10-(s._w||0)};   // 티어 → 같은 티어는 비중 큰 순
   const sw={}; r.act.forEach(s=>{const k=s.sector||'~';sw[k]=(sw[k]||0)+(s._w||0)});
   const room=s=>s._cap==null||s._w==null?-1e9:s._cap/100-s._w;   // 상한까지 남은 여유 (클수록 더 채울 수 있음)
@@ -725,6 +727,16 @@ function perfHover(e,svg){
   const p=pts[i], px=g.X(g.xs[i]); $('#perfX').setAttribute('x1',px); $('#perfX').setAttribute('x2',px);
   const t=$('#perfTip'); t.style.display='block'; t.style.left=Math.min(b.width-150,Math.max(0,px/g.W*b.width-60))+'px';
   t.innerHTML=`${esc(p.d)}<br><span style="color:#86b6ef">■</span> 내 ETF ${p.me==null?'-':p.me.toFixed(1)}<br><span style="color:#f4a07c">■</span> 코스피 ${p.k==null?'-':p.k.toFixed(1)}`;
+}
+// 검색: 이름·코드·섹터·세부에서 찾음. 자음만 치면 초성으로 (ㅅㅅㅈㅈ → 삼성전자)
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const choOf=t=>[...String(t||'')].map(ch=>{const c=ch.charCodeAt(0)-0xAC00;return c>=0&&c<11172?CHO[Math.floor(c/588)]:ch}).join('');
+function qMatch(s,q){
+  const n=x=>String(x||'').toLowerCase().replace(/\s/g,''), qq=n(q);
+  const hay=[s.name,s.code,s.sector,s.sub].map(n).join('|');
+  if(hay.includes(qq)) return true;
+  if(/^[ㄱ-ㅎ]+$/.test(qq)) return choOf(n(s.name)).includes(qq);
+  return false;
 }
 // 섹터 순일 때 섹터 고르기 버튼 (누르면 그 섹터만, 다시 누르면 전체)
 function secChips(r){
@@ -1282,6 +1294,9 @@ if(SELFTEST){
       if(!html.includes('반도체')) err='업종 표시 없음';
     }catch(e){ err=e.message }
     ok('카드·도넛·그래프 그리기 오류 없음',err,'없음'); D.cash=null; D.secT={}; D.perf=null; }
+  { const ss=newStock({name:'삼성전자',code:'005930',sector:'반도체',sub:'칩'});
+    ok('검색: 이름 일부',qMatch(ss,'삼성'),true); ok('검색: 코드',qMatch(ss,'5930'),true); ok('검색: 섹터',qMatch(ss,'반도체'),true);
+    ok('검색: 초성',qMatch(ss,'ㅅㅅㅈㅈ'),true); ok('검색: 안 맞음',qMatch(ss,'카카오'),false); }
   // 시뮬레이션: 예수금 1,000만 · A 10만원(상한5%) · B 100만원(상한4%=40만 → 1주도 못 삼) · C 5만원(상한3%)
   D.stocks={'KR:A':newStock({key:'KR:A',name:'A종목',price:100000,tier:'A'}),'KR:B':newStock({key:'KR:B',name:'B종목',price:1000000,tier:'B'}),'KR:C':newStock({key:'KR:C',name:'C종목',price:50000,tier:'C'})};
   D.cash=10000000;
