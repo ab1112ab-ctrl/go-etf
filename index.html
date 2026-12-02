@@ -173,7 +173,10 @@ const DEF_SET={caps:{S:10,A:5,B:4,C:3,D:2,E:1},mainTh:2,scoreMax:{ind:25,comp:20
 const MAX_CAP=5, MAX_S=10;   // S만 10%까지, 나머지는 5%까지
 const SC_NAMES={ind:'산업 전망',comp:'경쟁력',growth:'성장·수익',fin:'재무',price:'가격(재무 대비 주가)'};
 const TIER_NAME={S:'S',A:'A',B:'B',C:'C',D:'D',E:'E',X:'제외','':'미정'};
-const SECTORS=['반도체','2차전지','자동차·부품','조선','방산','바이오·제약','의료기기','인터넷·플랫폼','소프트웨어','게임·엔터','금융','화학','철강·소재','에너지','전력·전기장비','기계','건설','유통·소비재','음식료','통신','운송','기타'];
+const SECTORS=['반도체','2차전지','자동차·부품','조선','방산','바이오·제약','의료기기','인터넷·플랫폼','소프트웨어','게임·엔터','금융','화학','철강·소재','에너지','전력·전기장비','기계','건설','유통·소비재','음식료','통신','운송','전자부품','화장품','건강기능식품','기타'];
+// 12/2 사장님: 섹터 이름 통일 — 예전에 제각각 붙은 이름은 열 때 자동으로 바꿈 (agent의 SEC_ALIAS와 같게)
+const SEC_ALIAS={'헬스케어':'의료기기','바이오':'바이오·제약','IT서비스':'소프트웨어','건자재':'건설','유틸리티':'에너지','유통':'유통·소비재','레저':'유통·소비재','화장품 유통':'화장품','건기식':'건강기능식품'};
+const secNorm=x=>{x=String(x||'').trim();return SEC_ALIAS[x]||x};
 const SUBS={'반도체':['칩','설계','장비','소재','부품']};
 
 const $=s=>document.querySelector(s);
@@ -206,6 +209,10 @@ function fix(d){
   if(d.fxAuto===undefined) d.fxAuto=true;
   if(d.capsV!==4){ d.set.caps=Object.assign({},DEF_SET.caps); d.capsV=4; }   // 12/1: S10(직접) A5 B4 C3 D2 E1
   if(d.scoreV!==4){ d.set.scoreMax=Object.assign({},DEF_SET.scoreMax); d.set.cut=Object.assign({},DEF_SET.cut); d.scoreV=4; }   // 가격 포함 총점
+  for(const s of Object.values(d.stocks)){ if(!s) continue; if(s.sector) s.sector=secNorm(s.sector);
+    for(const r of [s.rec,s.recNew]) if(r&&r.sector) r.sector=secNorm(r.sector); }
+  for(const f of ['secT','secColor']) if(d[f]){ const o={}; for(const [k,v] of Object.entries(d[f])){ const n=secNorm(k);
+    if(f==='secT') o[n]=(o[n]||0)+(+v||0); else if(!o[n]) o[n]=v; } d[f]=o; }
   return d;
 }
 /* ---------- 계정 (본인·어머니 계좌 등을 한 기기에서 따로 — 데이터·연동 칸 모두 분리) ---------- */
@@ -320,6 +327,7 @@ function mergeRec(RD){
   let ch=false;
   for(const [k,it] of Object.entries((RD&&RD.items)||{})){
     const s=D.stocks[k]; if(!s||!it||!it.at) continue;
+    if(it.sector) it.sector=secNorm(it.sector);
     if(!s.rec){ s.rec=it; ch=true; if(!s.sector&&it.sector)s.sector=it.sector; if(!s.sub&&it.sub)s.sub=it.sub; continue; }
     if(it.at<=String(s.rec.at||'')||it.at===s.recSeen||(s.recNew&&s.recNew.at===it.at)) continue;
     if(sameTier(s,it)){ s.rec=it; delete s.recNew; ch=true; }   // 적용 등급이 그대로면 묻지 않음 (예: A/B → B)
@@ -1203,6 +1211,7 @@ if(SELFTEST){
   ok('90점도 A (S는 직접만)',Calc.suggest(90,DEF_SET.cut),'A');
   ok('89점→A',Calc.suggest(89,DEF_SET.cut),'A');
   ok('80점→A',Calc.suggest(80,DEF_SET.cut),'A');
+  ok('예전 섹터 이름 통일',(()=>{const t=fix({stocks:{a:{sector:'헬스케어',rec:{sector:'건기식'}},b:{sector:'반도체'}},secT:{'바이오':5,'바이오·제약':3}});return [t.stocks.a.sector,t.stocks.a.rec.sector,t.stocks.b.sector,t.secT['바이오·제약']].join(',')})(),'의료기기,건강기능식품,반도체,8');
   ok('예전 배점도 새 배점으로',fix({set:{scoreMax:{ind:30,comp:25,growth:25,fin:20}},stocks:{}}).set.scoreMax.price,20);
   ok('64점→C',Calc.suggest(64,DEF_SET.cut),'C');
   ok('55점→D',Calc.suggest(55,DEF_SET.cut),'D');
