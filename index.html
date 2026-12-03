@@ -121,8 +121,8 @@ textarea{resize:vertical}
   <div class="sm" id="split" style="color:#9ca3af;margin:-6px 0 10px"></div>
   <span class="fx" id="fxChip" onclick="openFx()"></span>
   <div class="chips">
-    <div class="chip ok" onclick="setTab('ok')"><span>🟢 담기</span><b id="cOk">0</b></div>
-    <div class="chip stop" onclick="setTab('stop')"><span>🔴 그만 담기</span><b id="cStop">0</b></div>
+    <div class="chip ok" onclick="setTab('ok')"><span>🟢 매수</span><b id="cOk">0</b></div>
+    <div class="chip stop" onclick="setTab('stop')"><span>🔴 중지</span><b id="cStop">0</b></div>
     <div class="chip unk" onclick="setTab('unk')"><span>⚪ 티어 미정</span><b id="cUnk">0</b></div>
   </div>
 </div></div>
@@ -133,7 +133,7 @@ textarea{resize:vertical}
   <div class="sec" id="perf"></div>
   <div class="sec" id="sec"></div>
   <div class="foot">
-    · 상한에 닿으면 <b>그만 담기</b>만 표시해요 (팔라는 뜻 아님).<br>
+    · 상한에 닿으면 <b>매수 중지</b>만 표시해요 (팔라는 뜻 아님).<br>
     · 손실률·증권사 목표주가로는 매수 추천하지 않아요. 비중 = 현금 뺀 개별종목 합계 기준.<br>
     · <span id="savedAt"></span>
   </div>
@@ -574,11 +574,11 @@ function status(s,cf){
   if(s._w==null||s._pk==null) return ['unk','⚪ 모름 (가격·환율 필요)'];
   if(s._empty) return ['ok','🟢 보초병 1주 가능 (아직 보유 종목 없음)'];
   const w=s._w;
-  if(w>cf*(1+1e-9)) return ['stop','🔴 상한 초과 · 그만 담기'];
-  if(w>=cf*(1-1e-9)) return ['stop','🔴 상한 도달 · 그만 담기'];
+  if(w>cf*(1+1e-9)) return ['stop','🔴 상한 초과 · 매수 중지'];
+  if(w>=cf*(1-1e-9)) return ['stop','🔴 상한 도달 · 매수 중지'];
   if(s._max===0) return ['warn','🟠 1주만 사도 상한 넘음'];
   if(!(s.qty>0)) return ['ok','🟢 보초병 1주 가능'];
-  return ['ok','🟢 '+s._max+'주 더 담을 수 있음'];
+  return ['ok','🟢 '+s._max+'주 더 매수 가능'];
 }
 const grp=s=>s._st[0]==='warn'?'stop':s._st[0];
 
@@ -618,7 +618,7 @@ function render(){
   // 탭
   const ex=Object.values(D.stocks).filter(s=>s.ex);
   const dot=c=>`<span class="dot" style="background:${c}"></span>`;
-  const tabs=[['all','전체',r.act.length],['ok',dot('#22c55e')+'담기',cnt('ok')],['stop',dot('#ef4444')+'그만',cnt('stop')],['unk',dot('#cbd5e1')+'미정',cnt('unk')],['ex','현금',ex.length]];
+  const tabs=[['all','전체',r.act.length],['ok',dot('#22c55e')+'매수',cnt('ok')],['stop',dot('#ef4444')+'중지',cnt('stop')],['unk',dot('#cbd5e1')+'미정',cnt('unk')],['ex','현금',ex.length]];
   $('#tabs').innerHTML=tabs.map(([k,l,n])=>`<button class="${tab===k?'on':''}" onclick="setTab('${k}')">${l}<i>${n}</i></button>`).join('');
   $('#seg').innerHTML=tab==='ex'?'':`<span class="sl">정렬</span>`+[['tier','티어'],['room','비중']].map(([k,l])=>`<button class="${sortKey===k?'on':''}" onclick="setSort('${k}')" title="${k==='tier'?'티어 높은 순':'상한까지 여유 큰 순'}">${l}</button>`).join('');
   // 카드
@@ -1270,7 +1270,7 @@ if(SELFTEST){
   ok('환율 둘 다 실패면 모름',fxCheck(null,null).ok,false);
   // 상태 표시
   const S0={tier:'B',qty:4,_w:0.02,_pk:50000,_max:2};
-  ok('상태: 더 살 수 있음',status(S0,0.03)[1],'🟢 2주 더 담을 수 있음');
+  ok('상태: 더 살 수 있음',status(S0,0.03)[1],'🟢 2주 더 매수 가능');
   ok('상태: 상한 도달',status({tier:'B',qty:6,_w:0.03,_pk:50000,_max:0},0.03)[0],'stop');
   ok('상태: 이유 깨짐 우선',status({tier:'A',broken:true,_w:0.01},0.05)[1],'⛔ 매수 중단 · 산 이유 깨짐');
   // 엑셀 형식
