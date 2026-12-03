@@ -271,8 +271,9 @@ async function decData(str,pw){
 }
 function syncShow(m){const b=$('#sync');if(b)b.textContent=syncPw?'👤 '+syncName+' · '+m:'👤 계정 · 연동 꺼짐'}
 function schedulePush(){ if(!syncPw) return; clearTimeout(pushT); pushT=setTimeout(push,1500); syncShow('저장 대기'); }
+let MOVED='';   // 다른 기기에서 새 이름으로 옮겨진 계정 id → 이 기기가 옛 칸에 다시 올리지 않게
 async function push(){
-  if(!syncPw) return;
+  if(!syncPw||syncId===MOVED) return;
   const id=syncId, pw=syncPw, d=D;   // 도중에 계정을 바꿔도 섞이지 않게 붙잡아 둠
   try{
     syncShow('올리는 중');
@@ -292,7 +293,9 @@ async function pull(){
     if(syncId!==id) return;   // 받는 사이 계정을 바꿈
     if(!e.ok) throw new Error(e.error||'서버');
     if(!e.value){
-      if(e.updated>0){ syncShow('옮겨진 계정'); toast(`'${syncName}' 계정은 다른 이름으로 옮겨졌어요. 👤에서 빼고 새 이름으로 추가하세요`); return; }   // 비워진 칸 → 다시 올리지 않음
+      if(e.updated>0){ MOVED=id; syncShow('옮겨진 계정'); openSync();   // 비워진 칸 → 다시 올리지 않음, 새 이름 넣는 창을 바로 띄움
+        const n=$('#pwName'); if(n){ n.closest('.sect').insertAdjacentHTML('afterbegin',`<p class="warn">⚠ '${esc(syncName)}' 계정은 다른 기기에서 새 이름으로 옮겨졌어요. 아래에 <b>새 이름·비밀번호</b>를 넣고 '추가하고 보기' → 위 '${esc(syncName)}' 줄은 '빼기'</p>`); }
+        return; }
       await push(); return;
     }
     const remote=await decData(e.value,syncPw);
