@@ -48,6 +48,8 @@ textarea{resize:vertical}
 .seg{display:flex;flex:none;background:#eef0f3;border-radius:12px;padding:4px}
 .seg button{background:transparent;border:0;border-radius:9px;padding:8px 12px;font-size:14px;color:#4b5563;white-space:nowrap}
 .seg button.on{background:var(--ink);color:#fff;font-weight:700}
+.trade{display:flex;gap:8px;margin:10px 0 6px}.trade button{flex:1;border:0;border-radius:10px;padding:12px;font-size:16px;font-weight:700;color:#fff}
+.trade .buy{background:#dc2626}.trade .sell{background:#2563eb}.trade button:disabled{background:#cbd5e1}
 .seg .sl{align-self:center;font-size:12px;color:#9ca3af;padding:0 4px 0 6px}
 @media(max-width:640px){.tbar{flex-wrap:wrap;gap:8px}.tabs{flex:1 1 100%}.tabs button{padding:8px 4px;font-size:13px}.seg{margin-left:auto}}
 /* 카드 */
@@ -119,8 +121,8 @@ textarea{resize:vertical}
   <div class="sm" id="split" style="color:#9ca3af;margin:-6px 0 10px"></div>
   <span class="fx" id="fxChip" onclick="openFx()"></span>
   <div class="chips">
-    <div class="chip ok" onclick="setTab('ok')"><span>🟢 살 수 있음</span><b id="cOk">0</b></div>
-    <div class="chip stop" onclick="setTab('stop')"><span>🔴 매수 멈춤</span><b id="cStop">0</b></div>
+    <div class="chip ok" onclick="setTab('ok')"><span>🟢 담기</span><b id="cOk">0</b></div>
+    <div class="chip stop" onclick="setTab('stop')"><span>🔴 그만 담기</span><b id="cStop">0</b></div>
     <div class="chip unk" onclick="setTab('unk')"><span>⚪ 티어 미정</span><b id="cUnk">0</b></div>
   </div>
 </div></div>
@@ -131,7 +133,7 @@ textarea{resize:vertical}
   <div class="sec" id="perf"></div>
   <div class="sec" id="sec"></div>
   <div class="foot">
-    · 상한에 닿으면 <b>매수 멈춤</b>만 표시해요 (팔라는 뜻 아님).<br>
+    · 상한에 닿으면 <b>그만 담기</b>만 표시해요 (팔라는 뜻 아님).<br>
     · 손실률·증권사 목표주가로는 매수 추천하지 않아요. 비중 = 현금 뺀 개별종목 합계 기준.<br>
     · <span id="savedAt"></span>
   </div>
@@ -572,11 +574,11 @@ function status(s,cf){
   if(s._w==null||s._pk==null) return ['unk','⚪ 모름 (가격·환율 필요)'];
   if(s._empty) return ['ok','🟢 보초병 1주 가능 (아직 보유 종목 없음)'];
   const w=s._w;
-  if(w>cf*(1+1e-9)) return ['stop','🔴 상한 초과 · 매수 멈춤'];
-  if(w>=cf*(1-1e-9)) return ['stop','🔴 상한 도달 · 매수 멈춤'];
+  if(w>cf*(1+1e-9)) return ['stop','🔴 상한 초과 · 그만 담기'];
+  if(w>=cf*(1-1e-9)) return ['stop','🔴 상한 도달 · 그만 담기'];
   if(s._max===0) return ['warn','🟠 1주만 사도 상한 넘음'];
   if(!(s.qty>0)) return ['ok','🟢 보초병 1주 가능'];
-  return ['ok','🟢 '+s._max+'주 더 살 수 있음'];
+  return ['ok','🟢 '+s._max+'주 더 담을 수 있음'];
 }
 const grp=s=>s._st[0]==='warn'?'stop':s._st[0];
 
@@ -587,7 +589,11 @@ let tab='all',sortKey=localStorage.getItem('goetf_sort')||'tier'; if(!['tier','r
 function tierBadge(t){return `<span class="b t${t||'_'}">${TIER_NAME[t||'']}</span>`}
 // 카드·상세용: 직접 고른 티어 / 🤖추천 따름 / 미정
 function tierChip(s){if(s.tier)return tierBadge(s.tier);const t=recTier(s);return t?tierBadge(t)+'<span class="sm" title="Claude 추천 따름">🤖</span>':tierBadge('')}
-function setTab(t){tab=t;render();$('#tabs').scrollIntoView({behavior:'smooth'})}
+function setTab(t){   // 12/3: 누를 때 화면이 내려가지 않게 — 탭이 화면 밖(위 요약 칸에서 누름)일 때만 탭으로 이동
+  tab=t; const el=$('#tabs'), y0=el.getBoundingClientRect().top; render();
+  const top=$('.top').offsetHeight;
+  if(y0<top||y0>innerHeight-60) window.scrollTo({top:el.getBoundingClientRect().top+scrollY-top-8,behavior:'smooth'});
+}
 function setSort(v){sortKey=v;localStorage.setItem('goetf_sort',v);render()}
 function render(){
   if(SELFTEST) return;
@@ -612,7 +618,7 @@ function render(){
   // 탭
   const ex=Object.values(D.stocks).filter(s=>s.ex);
   const dot=c=>`<span class="dot" style="background:${c}"></span>`;
-  const tabs=[['all','전체',r.act.length],['ok',dot('#22c55e')+'살 수 있음',cnt('ok')],['stop',dot('#ef4444')+'멈춤',cnt('stop')],['unk',dot('#cbd5e1')+'미정',cnt('unk')],['ex','현금',ex.length]];
+  const tabs=[['all','전체',r.act.length],['ok',dot('#22c55e')+'담기',cnt('ok')],['stop',dot('#ef4444')+'그만',cnt('stop')],['unk',dot('#cbd5e1')+'미정',cnt('unk')],['ex','현금',ex.length]];
   $('#tabs').innerHTML=tabs.map(([k,l,n])=>`<button class="${tab===k?'on':''}" onclick="setTab('${k}')">${l}<i>${n}</i></button>`).join('');
   $('#seg').innerHTML=tab==='ex'?'':`<span class="sl">정렬</span>`+[['tier','티어'],['room','비중']].map(([k,l])=>`<button class="${sortKey===k?'on':''}" onclick="setSort('${k}')" title="${k==='tier'?'티어 높은 순':'상한까지 여유 큰 순'}">${l}</button>`).join('');
   // 카드
@@ -849,11 +855,12 @@ ${key?`<div class="sm">${s.market==='US'?'🇺🇸 미국':'🇰🇷 국내'} ·
 <div class="sect"><h4>🧮 매수 계산</h4><div class="calc">
 <div class="row">몇 주 살까? <span class="step"><button onclick="simStep(-1)">−</button><input id="simN" type="number" min="1" value="1" oninput="simCalc()"><button onclick="simStep(1)">+</button></span></div>
 <div class="kv" id="simOut"></div></div></div>
-<div class="sect"><h4>✅ 샀어요 (직접 기록)</h4><div class="calc">
-<div class="grid"><label>산 주수<input id="byN" type="number" min="1" value="1"></label><label>산 가격 (1주)<input id="byP" type="number" step="any" value="${v(s.price)}"></label>
-<label>산 날짜<input id="byD" type="date" value="${today()}"></label><label>예수금에서 빼기<select id="byCash"><option value="1"${num(D.cash)>0?' selected':''}>예</option><option value="0"${num(D.cash)>0?'':' selected'}>아니오 (예수금 안 적음)</option></select></label></div>
-<div style="display:flex;gap:8px;margin-top:8px"><button class="p" onclick="recordBuy()">✅ 샀어요 기록</button><span class="sm" style="align-self:center">보유 수량·평균단가가 바로 바뀌어요. 나중에 키움 엑셀/API가 들어오면 실제 값으로 맞춰져요.</span></div>
-${(s.buys||[]).length?`<div class="log" style="margin-top:8px">${s.buys.slice().reverse().map(b=>`${esc(b.d)} · ${b.n}주 × ${fmt(b.p)}${s.cur==='USD'?'$':'원'}${b.first?' · 🪖 보초병':''}`).join('<br>')}</div>`:''}
+<div class="sect"><h4>📝 매매 기록 <span class="sm">(지금 ${fmt(s.qty||0)}주)</span></h4><div class="calc">
+<div class="grid"><label>주수<input id="byN" type="number" min="1" value="1"></label><label>가격 (1주)<input id="byP" type="number" step="any" value="${v(s.price)}"></label>
+<label>날짜<input id="byD" type="date" value="${today()}"></label><label>예수금 반영<select id="byCash"><option value="1"${num(D.cash)>0?' selected':''}>예</option><option value="0"${num(D.cash)>0?'':' selected'}>아니오 (예수금 안 적음)</option></select></label></div>
+<div class="trade"><button class="buy" onclick="recordBuy()">매수</button><button class="sell" onclick="recordSell()"${s.qty>0?'':' disabled'}>매도</button></div>
+<div class="sm">보유 수량·평균단가가 바로 바뀌어요. 키움 엑셀이 들어오면 실제 값으로 맞춰져요.</div>
+${(s.buys||[]).length?`<div class="log" style="margin-top:8px">${s.buys.slice().reverse().map(b=>`${b.side==='sell'?'<b style="color:#2563eb">매도</b>':'<b style="color:#dc2626">매수</b>'} ${esc(b.d)} · ${b.n}주 × ${fmt(b.p)}${s.cur==='USD'?'$':'원'}${b.first?' · 🪖 보초병':''}`).join('<br>')}</div>`:''}
 </div></div>`:''}
 
 <div class="sect"><h4>🏷 티어</h4>
@@ -947,6 +954,18 @@ function recordBuy(){
   if($('#byCash').value==='1'&&num(D.cash)>0){ const krw=s.cur==='USD'?(num(D.fx)?p*D.fx:0)*n:p*n; D.cash=Math.max(0,D.cash-krw); }
   const r=compute(); if(D.perfLast&&r.ok) D.perfLast=perfState(r);
   save(); closeM('mDetail'); render(); toast(`${s.name} ${n}주 기록${first?' (보초병)':''} · 지금 ${s.qty}주`);
+}
+function recordSell(){   // 12/3: 판 것도 바로 기록 (수량만 줄고 평단은 그대로, 다 팔면 평단 지움)
+  const s=D.stocks[curKey]; if(!s) return;
+  const n=parseInt($('#byN').value)||0, p=num($('#byP').value), d=$('#byD').value||today();
+  if(n<1){toast('주수를 넣어 주세요');return}
+  if(!(p>0)){toast('판 가격을 넣어 주세요');return}
+  const q0=s.qty||0; if(n>q0){toast(`지금 ${q0}주라 ${n}주는 못 팔아요`);return}
+  s.qty=q0-n; if(s.qty===0) s.avg=null;
+  s.buys=s.buys||[]; s.buys.push({d,n,p,side:'sell',at:nowStr()});
+  if($('#byCash').value==='1'){ const krw=s.cur==='USD'?(num(D.fx)?p*D.fx:0)*n:p*n; D.cash=(num(D.cash)||0)+krw; }
+  const r=compute(); if(D.perfLast&&r.ok) D.perfLast=perfState(r);
+  save(); closeM('mDetail'); render(); toast(`${s.name} ${n}주 매도 기록 · 지금 ${s.qty}주`);
 }
 function simStep(d){const i=$('#simN');i.value=Math.max(1,(parseInt(i.value)||1)+d);simCalc()}
 function simCalc(){
@@ -1251,7 +1270,7 @@ if(SELFTEST){
   ok('환율 둘 다 실패면 모름',fxCheck(null,null).ok,false);
   // 상태 표시
   const S0={tier:'B',qty:4,_w:0.02,_pk:50000,_max:2};
-  ok('상태: 더 살 수 있음',status(S0,0.03)[1],'🟢 2주 더 살 수 있음');
+  ok('상태: 더 살 수 있음',status(S0,0.03)[1],'🟢 2주 더 담을 수 있음');
   ok('상태: 상한 도달',status({tier:'B',qty:6,_w:0.03,_pk:50000,_max:0},0.03)[0],'stop');
   ok('상태: 이유 깨짐 우선',status({tier:'A',broken:true,_w:0.01},0.05)[1],'⛔ 매수 중단 · 산 이유 깨짐');
   // 엑셀 형식
