@@ -318,10 +318,19 @@ async function pullRec(){
   const id=syncId, RD=await decData(e.value,syncPw);
   if(syncId!==id) return;
   if(RD.kospi&&RD.kospi.d&&(!KOSPI||RD.kospi.at!==KOSPI.at)){ KOSPI=RD.kospi; localStorage.setItem('goetf_kospi',JSON.stringify(KOSPI)); render(); }
-  if(mergeRec(RD)){ save(); render(); }
+  const pxCh=applyPx(RD.px);
+  if(mergeRec(RD)||pxCh){ save(); render(); }
 }
 const gradeOf=r=>{const g=String((r&&(r.grade||r.tier))||'').toUpperCase().replace(/\s*(OR|~|,)\s*/g,'/');return /^[SABCDE](\/[SABCDE])?$/.test(g)?g:''};
 const lowTier=g=>g?g.split('/').sort((a,b)=>'SABCDE'.indexOf(b)-'SABCDE'.indexOf(a))[0]:'';
+// 12/3: PC 도우미가 평일 장 끝나고 받은 국내 종가 → 키움 엑셀보다 새것일 때만 가격 바꿈 (수량은 그대로)
+function applyPx(P){
+  let ch=false; if(!P||!P.d||!P.at) return false;
+  for(const [k,x] of Object.entries(P.d)){ const s=D.stocks[k];
+    if(!s||s.cur==='USD'||!(x&&x.p>0)||(s.pxAt&&s.pxAt>=P.at)) continue;
+    s.price=x.p; s.pxAt=P.at; s.pxDay=x.t||''; ch=true; }
+  return ch;
+}
 // 새 추천: 처음이면 바로 붙이고, 등급이 바뀐 점검 결과는 🔔 확인 대기(recNew), 같으면 '유지'로 조용히 갱신
 function mergeRec(RD){
   let ch=false;
@@ -762,7 +771,7 @@ function card(s){
   const fill=(s._w!=null&&cap)?Math.min(100,s._w*100/cap*80):0;   // 상한 = 막대 80% 지점
   const rg=recGrade(s);
   const rec=(s.tier&&rg&&!rg.split('/').includes(s.tier))?`<span class="b rec">🤖 ${esc(rg)} 추천</span>`:'';
-  const price=s.price==null?'가격 모름':(s.cur==='USD'?'$'+fmt(s.price,2):fmt(s.price)+'원');
+  const price=s.price==null?'가격 모름':(s.cur==='USD'?'$'+fmt(s.price,2):fmt(s.price)+'원')+(s.price!=null&&/^\d{4}-\d\d-\d\d$/.test(s.pxDay||'')?' ('+s.pxDay.slice(5).replace('-','/')+' 종가)':'');
   return `<div class="c ${g}" onclick="openDetail('${esc(s.key)}')">
 <div class="r1">${tierChip(s)}${s._main?'<span class="b main">주력</span>':''}${rec}<span class="nm">${esc(s.name)}</span>${secChip(s)}<span class="w">${pct(s._w,1)}</span></div>
 <div class="bar ${g}"><i style="width:${fill}%"></i>${cap?'<u style="left:80%"></u>':''}</div>
@@ -961,7 +970,7 @@ function saveDetail(){
     s.tier=nt;
   }
   s.name=name; s.market=g('d_market'); s.cur=g('d_cur');
-  s.qty=num(g('d_qty'))||0; s.avg=num(g('d_avg')); s.price=num(g('d_price'));
+  s.qty=num(g('d_qty'))||0; s.avg=num(g('d_avg')); {const np=num(g('d_price')); if(np!==s.price){ s.price=np; s.pxAt=nowStr(); s.pxDay='직접 입력'; }}
   s.ex=g('d_ex')==='1';
   s.sector=g('d_sector').trim(); s.sub=g('d_sub').trim();
   s.report=g('d_report'); s.reason=g('d_reason'); s.risk=g('d_risk');
@@ -1146,7 +1155,7 @@ function applyImport(rows,markets){
     if(!s) s=Object.values(D.stocks).find(x=>x.market===r.market&&x.name===r.name);
     if(!s){s=newStock({key:r.key,name:r.name,code:r.code,market:r.market});D.stocks[r.key]=s;res.add++}
     else res.upd++;
-    Object.assign(s,{qty:r.qty,avg:r.avg,price:r.price,cur:r.cur,pnl:r.pnl,ex:r.ex,fromExcel:true,gone:false,updAt:nowStr()});
+    Object.assign(s,{qty:r.qty,avg:r.avg,price:r.price,cur:r.cur,pnl:r.pnl,ex:r.ex,fromExcel:true,gone:false,updAt:nowStr(),pxAt:nowStr(),pxDay:'엑셀'});
     if(!s.code&&r.code) s.code=r.code;
     D.excl[s.key]=r.ex;
     seen.add(s.key);
@@ -1211,6 +1220,10 @@ if(SELFTEST){
   ok('90점도 A (S는 직접만)',Calc.suggest(90,DEF_SET.cut),'A');
   ok('89점→A',Calc.suggest(89,DEF_SET.cut),'A');
   ok('80점→A',Calc.suggest(80,DEF_SET.cut),'A');
+  { const keep=D.stocks; D.stocks={'KR:A':newStock({key:'KR:A',name:'가',qty:1,price:1000,pxAt:'2026-12-03 10:00'}),'KR:B':newStock({key:'KR:B',name:'나',qty:1,price:500,pxAt:'2026-12-04 09:00'}),'US:C':newStock({key:'US:C',name:'다',cur:'USD',price:10})};
+    const c=applyPx({at:'2026-12-03 16:00',d:{'KR:A':{p:1200,t:'2026-12-03'},'KR:B':{p:600,t:'2026-12-03'},'US:C':{p:99,t:'x'}}});
+    ok('종가 반영(엑셀보다 새것만·미국 제외)',[c,D.stocks['KR:A'].price,D.stocks['KR:B'].price,D.stocks['US:C'].price].join(','),'true,1200,500,10');
+    ok('같은 종가 두 번은 안 바꿈',applyPx({at:'2026-12-03 16:00',d:{'KR:A':{p:1300}}}),false); D.stocks=keep; }
   ok('예전 섹터 이름 통일',(()=>{const t=fix({stocks:{a:{sector:'헬스케어',rec:{sector:'건기식'}},b:{sector:'반도체'}},secT:{'바이오':5,'바이오·제약':3}});return [t.stocks.a.sector,t.stocks.a.rec.sector,t.stocks.b.sector,t.secT['바이오·제약']].join(',')})(),'의료기기,건강기능식품,반도체,8');
   ok('예전 배점도 새 배점으로',fix({set:{scoreMax:{ind:30,comp:25,growth:25,fin:20}},stocks:{}}).set.scoreMax.price,20);
   ok('64점→C',Calc.suggest(64,DEF_SET.cut),'C');
