@@ -37,10 +37,19 @@ textarea{resize:vertical}
 /* 경고 */
 .warn{background:var(--warnbg);color:#92400e;border-radius:12px;padding:10px 14px;margin:12px 0 0;font-size:14px}
 /* 탭 */
-.tabs{display:flex;gap:6px;margin:14px 0 10px;overflow-x:auto;align-items:center;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
-.tabs button{background:#fff;border:1px solid var(--line);border-radius:99px;padding:7px 14px;white-space:nowrap;font-size:14px}
-.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.qbox{margin:14px 0 -4px}.qbox input{border-radius:99px;padding:10px 16px;font-size:15px;border:1px solid var(--line);background:#fff}display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-4px 0 10px}.secbar::-webkit-scrollbar{display:none}.secbar button{background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 12px;white-space:nowrap;font-size:13px}.secbar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}width:auto;margin-left:auto;border-radius:99px;font-size:13px;padding:6px 10px}
+/* 12/3 정돈: 검색 한 줄 + [보기 탭 ……… 티어|비중] 한 줄 */
+.qbox{margin:14px 0 0}.qbox input{border-radius:12px;padding:11px 16px;font-size:15px;border:1px solid var(--line);background:#fff}
+.tbar{display:flex;align-items:center;gap:10px;margin:10px 0 12px}
+.tabs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;background:#eef0f3;border-radius:12px;padding:4px}.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1;background:transparent;border:0;border-radius:9px;padding:8px 10px;white-space:nowrap;font-size:14px;color:#4b5563}
+.tabs button i{font-style:normal;font-size:12px;color:#9ca3af;margin-left:4px}
+.tabs button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}.tabs button.on i{color:var(--ink)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.seg{display:flex;flex:none;background:#eef0f3;border-radius:12px;padding:4px}
+.seg button{background:transparent;border:0;border-radius:9px;padding:8px 12px;font-size:14px;color:#4b5563;white-space:nowrap}
+.seg button.on{background:var(--ink);color:#fff;font-weight:700}
+.seg .sl{align-self:center;font-size:12px;color:#9ca3af;padding:0 4px 0 6px}
+@media(max-width:640px){.tbar{flex-wrap:wrap;gap:8px}.tabs{flex:1 1 100%}.tabs button{padding:8px 4px;font-size:13px}.seg{margin-left:auto}}
 /* 카드 */
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
 .c{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 2px #0000000d;cursor:pointer;border-left:5px solid var(--unk)}
@@ -117,7 +126,7 @@ textarea{resize:vertical}
 </div></div>
 <div class="wrap">
   <div id="warns"></div>
-  <div class="qbox"><input id="q" type="search" placeholder="🔍 종목 검색 (이름·코드·섹터, 초성도 돼요: ㅅㅅㅈㅈ)" oninput="clearTimeout(window.__qt);window.__qt=setTimeout(render,200)"></div><div class="tabs" id="tabs"></div><div id="secbar" class="secbar"></div>
+  <div class="qbox"><input id="q" type="search" placeholder="🔍 종목 검색 (이름·코드·섹터, 초성도 돼요: ㅅㅅㅈㅈ)" oninput="clearTimeout(window.__qt);window.__qt=setTimeout(render,200)"></div><div class="tbar"><div class="tabs" id="tabs"></div><div class="seg" id="seg"></div></div>
   <div class="list" id="list"></div>
   <div class="sec" id="perf"></div>
   <div class="sec" id="sec"></div>
@@ -574,7 +583,7 @@ const grp=s=>s._st[0]==='warn'?'stop':s._st[0];
 /* ---------- 화면 ---------- */
 let secPick='';   // 섹터 순에서 고른 섹터 ('' = 전체)
 function pickSec(k){secPick=secPick===k?'':k;render()}
-let tab='all',sortKey=localStorage.getItem('goetf_sort')||'tier'; if(!['tier','sector','room'].includes(sortKey)) sortKey='tier';   // 12/1: 티어 순 / 섹터 순 / 비중 순(상한까지 여유 큰 순)
+let tab='all',sortKey=localStorage.getItem('goetf_sort')||'tier'; if(!['tier','room'].includes(sortKey)) sortKey='tier';   // 12/3 사장님: 티어 순 / 비중 순(상한까지 여유 큰 순)만, 섹터 순은 뺌
 function tierBadge(t){return `<span class="b t${t||'_'}">${TIER_NAME[t||'']}</span>`}
 // 카드·상세용: 직접 고른 티어 / 🤖추천 따름 / 미정
 function tierChip(s){if(s.tier)return tierBadge(s.tier);const t=recTier(s);return t?tierBadge(t)+'<span class="sm" title="Claude 추천 따름">🤖</span>':tierBadge('')}
@@ -602,14 +611,14 @@ function render(){
   $('#warns').innerHTML=w.map(x=>`<div class="warn">${x}</div>`).join('');
   // 탭
   const ex=Object.values(D.stocks).filter(s=>s.ex);
-  const tabs=[['all','전체 '+r.act.length],['ok','🟢 살 수 있음'],['stop','🔴 멈춤'],['unk','⚪ 미정'],['ex','💵 현금 '+ex.length]];
-  $('#tabs').innerHTML=tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="setTab('${k}')">${l}</button>`).join('')+
-    `<select onchange="setSort(this.value)">${[['tier','티어 순'],['sector','섹터 순'],['room','비중 순 (여유 큰 순)']].map(([k,l])=>`<option value="${k}"${sortKey===k?' selected':''}>${l}</option>`).join('')}</select>`;
-  $('#secbar').innerHTML=sortKey==='sector'&&tab!=='ex'?secChips(r):'';
+  const dot=c=>`<span class="dot" style="background:${c}"></span>`;
+  const tabs=[['all','전체',r.act.length],['ok',dot('#22c55e')+'살 수 있음',cnt('ok')],['stop',dot('#ef4444')+'멈춤',cnt('stop')],['unk',dot('#cbd5e1')+'미정',cnt('unk')],['ex','현금',ex.length]];
+  $('#tabs').innerHTML=tabs.map(([k,l,n])=>`<button class="${tab===k?'on':''}" onclick="setTab('${k}')">${l}<i>${n}</i></button>`).join('');
+  $('#seg').innerHTML=tab==='ex'?'':`<span class="sl">정렬</span>`+[['tier','티어'],['room','비중']].map(([k,l])=>`<button class="${sortKey===k?'on':''}" onclick="setSort('${k}')" title="${k==='tier'?'티어 높은 순':'상한까지 여유 큰 순'}">${l}</button>`).join('');
   // 카드
   let rows;
   const qEl=document.getElementById('q'), qv=(qEl&&qEl.value||'').trim();
-  if(tab==='ex') rows=ex; else rows=r.act.filter(s=>(tab==='all'||grp(s)===tab)&&(sortKey!=='sector'||!secPick||(s.sector||'모름')===secPick));
+  if(tab==='ex') rows=ex; else rows=r.act.filter(s=>tab==='all'||grp(s)===tab);
   if(qv) rows=rows.filter(s=>qMatch(s,qv));
   const tv=s=>{const i='SABCDEX'.indexOf(effTier(s)||'?');return (i<0?9:i)*10-(s._w||0)};   // 티어 → 같은 티어는 비중 큰 순
   const sw={}; r.act.forEach(s=>{const k=s.sector||'~';sw[k]=(sw[k]||0)+(s._w||0)});
