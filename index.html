@@ -336,8 +336,8 @@ async function pullRec(){
   if(RD.kospi&&RD.kospi.d&&(!KOSPI||RD.kospi.at!==KOSPI.at)){ KOSPI=RD.kospi; localStorage.setItem('goetf_kospi',JSON.stringify(KOSPI)); render(); }
   if(RD.hi52&&RD.hi52.d&&(!HI52||RD.hi52.at!==HI52.at||Object.keys(RD.hi52.d).length!==Object.keys(HI52.d||{}).length)){ HI52=RD.hi52; if(!SELFTEST) localStorage.setItem('goetf_hi52',JSON.stringify(HI52)); render(); }
   if(RD.hist&&RD.hist.d&&(!HIST||RD.hist.at!==HIST.at||JSON.stringify(Object.keys(RD.hist.d))!==JSON.stringify(Object.keys(HIST.d||{})))){ HIST=RD.hist; if(!SELFTEST) localStorage.setItem('goetf_hist',JSON.stringify(HIST)); }
-  const pxCh=applyPx(RD.px);
-  if(mergeRec(RD)||pxCh){ save(); render(); }
+  const pxCh=applyPx(RD.px), kwCh=applyKw(RD.kw);
+  if(mergeRec(RD)||pxCh||kwCh){ save(); render(); }
 }
 const gradeOf=r=>{const g=String((r&&(r.grade||r.tier))||'').toUpperCase().replace(/\s*(OR|~|,)\s*/g,'/');return /^[SABCDE](\/[SABCDE])?$/.test(g)?g:''};
 const lowTier=g=>g?g.split('/').sort((a,b)=>'SABCDE'.indexOf(b)-'SABCDE'.indexOf(a))[0]:'';
@@ -348,6 +348,47 @@ function applyPx(P){
     if(!s||s.cur==='USD'||!(x&&x.p>0)||(s.pxAt&&s.pxAt>=P.at)) continue;
     s.price=x.p; s.pxAt=P.at; s.pxDay=x.t||''; ch=true; }
   return ch;
+}
+// 12/6: 키움 국내 잔고 (PC 도우미가 '조회만' 해서 넘김, 평일 장 끝나고 하루 한 번)
+// → 국내 종목 수량·평단·예수금·매수 기록(마지막으로 다 판 뒤부터)을 키움 기준으로. 미국 종목은 안 건드림
+function applyKw(K){
+  if(!K||!K.at||!K.hold||(D.kw&&D.kw.at===K.at)) return false;
+  for(const s of Object.values(D.stocks)){
+    if(!String(s.key).startsWith('KR:')||s.cur==='USD') continue;
+    const h=K.hold[s.key], q=h?h.q:0;
+    s.qty=q; s.avg=q>0&&h.avg>0?h.avg:null;
+    if(h&&h.cur>0&&!(s.pxAt&&s.pxAt>=K.at)){ s.price=h.cur; s.pxAt=K.at; s.pxDay='키움'; }
+    const own=(s.buys||[]).filter(b=>!b.kw);
+    if(own.length&&!s.buysOld) s.buysOld=own;   // 키움 연결 전 직접 넣은 기록은 지우지 않고 따로 보관
+    s.buys=((K.tr||{})[s.key]||[]).map(t=>t.side==='sell'?{d:t.d,n:t.n,p:t.p,side:'sell',kw:true,io:t.io}:{d:t.d,n:t.n,p:t.p,kw:true,io:t.io});
+  }
+  if(K.cash!=null) D.cash=K.cash>0?K.cash:null;
+  D.kw={at:K.at,acct:K.acct||'',cash:K.cash,n:Object.keys(K.hold).length,from:(D.kw&&D.kw.from)||K.at.slice(0,10),
+    extra:Object.entries(K.hold).filter(([k])=>!D.stocks[k]).map(([k,h])=>({k,nm:h.nm,q:h.q})),
+    chk:K.chk||{},io:K.io||[],seen:(D.kw&&D.kw.seen)||[]};
+  return true;
+}
+// 키움 원화 입금 중 아직 '입금 기록'에 없는 것 (연결한 날 이후, 1만 원 이상 — 이자 같은 작은 돈은 뺌)
+function kwNewDeps(){
+  const K=D.kw; if(!K) return [];
+  const has=new Set((D.deps||[]).map(x=>x.d+'|'+x.amt));
+  return (K.io||[]).filter(x=>x.io==='입금'&&x.amt>=10000&&x.d>=K.from&&!has.has(x.d+'|'+x.amt)&&!(K.seen||[]).includes(x.d+'|'+x.amt));
+}
+function kwDepAdd(d,amt){ D.deps=D.deps||[]; D.deps.push({d,amt,memo:'키움 입금',at:nowStr(),kw:true}); save(); render(); toast(`${d} ${won(amt)} 입금 기록`); if($('#kwBox')) openKw(); }
+function kwDepSkip(d,amt){ if(!D.kw) return; D.kw.seen=[...(D.kw.seen||[]),d+'|'+amt]; save(); render(); }
+function openKw(){
+  const K=D.kw;
+  if(!K){ $('#setBox').innerHTML=`<h3>🔗 키움 잔고</h3><p class="sm" style="font-size:14px">아직 키움에서 받은 잔고가 없어요. PC 도우미가 평일 장 끝나고(15:40 뒤) 하루 한 번 받아 와요.</p><div class="btns"><span class="sp"></span><button onclick="closeM('mSet')">닫기</button></div>`; openM('mSet'); return; }
+  const has=new Set((D.deps||[]).map(x=>x.d+'|'+x.amt));
+  const io=(K.io||[]).slice().reverse().slice(0,20);
+  $('#setBox').innerHTML=`<h3 id="kwBox">🔗 키움 잔고 <span class="sm">(조회만 · 주문 안 함)</span></h3>
+<p class="sm" style="font-size:14px">계좌 ${esc(K.acct)} · 마지막 ${esc(K.at)} · 국내 ${K.n}종목 · 예수금(D+2) ${won(K.cash||0)}<br>국내 종목 수량·평단·예수금·매수 기록은 키움 기준으로 맞춰져요 (미국 종목은 그대로).</p>
+${K.extra&&K.extra.length?`<p class="sm" style="font-size:14px;color:#b45309">⚠ 키움엔 있는데 GO 목록에 없는 종목: ${K.extra.map(x=>esc(x.nm)+' '+fmt(x.q)+'주').join(', ')} — ➕ 종목 직접 추가로 넣으면 다음 반영 때 맞춰져요</p>`:''}
+${Object.keys(K.chk||{}).length?`<p class="sm" style="font-size:14px;color:#b45309">⚠ 거래내역으로 센 수량이 잔고와 다른 종목: ${Object.entries(K.chk).map(([k,v])=>esc((D.stocks[k]&&D.stocks[k].name)||k)+' (거래 '+v.trades+' / 잔고 '+v.hold+')').join(', ')} — 매수일이 틀릴 수 있어요</p>`:''}
+<b style="font-size:14px">최근 원화 입출금</b>
+<div class="log" style="margin-top:6px">${io.map(x=>`${esc(x.d)} · ${esc(x.io)} <b style="color:${x.io==='출금'?'#2563eb':'#111827'}">${won(x.amt)}</b> ${x.io==='입금'?(has.has(x.d+'|'+x.amt)?'<span class="sm">✓ 기록됨</span>':`<a href="javascript:void 0" onclick="kwDepAdd('${esc(x.d)}',${x.amt})">입금 기록에 넣기</a>`):''}`).join('<br>')||'없어요'}</div>
+<div class="btns"><span class="sp"></span><button onclick="closeM('mSet')">닫기</button></div>`;
+  openM('mSet');
 }
 // 새 추천: 처음이면 바로 붙이고, 등급이 바뀐 점검 결과는 🔔 확인 대기(recNew), 같으면 '유지'로 조용히 갱신
 function mergeRec(RD){
@@ -613,6 +654,8 @@ function render(){
   const pend=r.act.filter(s=>s.recNew);
   if(pend.length) w.push('🔔 등급 조정 추천 '+pend.length+'건: '+pend.map(s=>`<a href="#" onclick="openDetail('${esc(s.key)}');return false">${esc(s.name)} ${esc(effTier(s)||'미정')}→${esc(gradeOf(s.recNew))}</a>`).join(', '));
   { const pd=planDue(); if(pd) w.push(`💰 이번 달 투입일(${pd.day}일)이에요 · ${won(pd.amt)}${pd.got?' (기록 '+won(pd.got)+')':''} — <a href="#" onclick="openDep();return false">입금 기록</a> · <a href="#" onclick="openSim();return false">🧪 시뮬레이션</a>`); }
+  for(const x of kwNewDeps().slice(0,3)) w.push(`💰 키움에 새 입금 ${won(x.amt)} (${esc(x.d)}) — <a href="#" onclick="kwDepAdd('${esc(x.d)}',${x.amt});return false">입금 기록에 넣기</a> · <a href="#" onclick="kwDepSkip('${esc(x.d)}',${x.amt});return false">아님</a>`);
+  if(D.kw&&D.kw.extra&&D.kw.extra.length) w.push(`🔗 키움엔 있는데 GO 목록에 없는 종목: ${D.kw.extra.map(x=>esc(x.nm)).join(', ')} — <a href="#" onclick="openKw();return false">보기</a>`);
   if(r.missing.length) w.push('비중 계산 못 함 → 가격(또는 환율) 모름: '+r.missing.map(esc).join(', '));
   if(D.fxWarn) w.push('환율: '+esc(D.fxWarn));
   if(Object.keys(D.stocks).length){
@@ -971,6 +1014,7 @@ function openMenu(){
 <button onclick="closeM('mSet');exportList()">📤 종목 목록 내보내기 <span class="sm">(Claude에게 추천 받을 때)</span></button>
 <button onclick="closeM('mSet');$('#recFile').click()">🤖 Claude 추천 불러오기</button>
 <button onclick="closeM('mSet');openSim()">🧪 매수 시뮬레이션 (예: 1000만원이면 뭘 몇 주?)</button>
+<button onclick="closeM('mSet');openKw()">🔗 키움 잔고 (조회만)${D.kw?' <span class="sm">· '+esc(D.kw.at)+'</span>':''}</button>
 <button onclick="closeM('mSet');openDep()">💰 입금 기록 (적립 성과)</button>
 <button onclick="closeM('mSet');openPlan()">⚙ 매달 투입 금액·날짜 · 🔔 알림</button>
 <button onclick="closeM('mSet');openFx()">💵 환율</button>
@@ -1579,6 +1623,21 @@ if(SELFTEST){
     ok('시뮬 업종: 반도체 1주까지',m['A종목'],1); ok('시뮬 업종: 음식료는 상한까지 6주',m['C종목'],6); ok('시뮬 업종: 막힌 업종 표시',p.secFull.join(),'반도체');
     ok('시뮬 업종 끔: A 5주',Object.fromEntries(planBuys(10000000,false).buys.map(x=>[x.name,x.n]))['A종목'],5); }
   D.cash=null; D.secT={};
+  // 키움 잔고 반영: 국내만 키움 기준, 미국은 그대로, 직접 넣은 기록은 buysOld로 보관, 같은 것 두 번 안 함
+  { D.kw=null; D.deps=[];
+    D.stocks={'KR:S':newStock({key:'KR:S',name:'S',qty:5,avg:1000,price:1000}),'KR:Z':newStock({key:'KR:Z',name:'Z',qty:3,avg:500,price:500}),'US:T':newStock({key:'US:T',name:'T',cur:'USD',qty:7,price:10})};
+    D.stocks['KR:S'].buys=[{d:'2026-12-03',n:5,p:1000}];
+    const K={at:'2027-01-05 16:00',acct:'5298-****',cash:300000,hold:{'KR:S':{nm:'S',q:10,avg:1100,cur:1200},'KR:X':{nm:'엑스',q:2,avg:9,cur:9}},
+      tr:{'KR:S':[{d:'2027-01-02',side:'buy',n:4,p:1000,io:'매수'},{d:'2027-01-05',side:'buy',n:6,p:1167,io:'매수'}]},chk:{},
+      io:[{d:'2026-12-01',io:'입금',amt:500000},{d:'2027-01-02',io:'입금',amt:1000000},{d:'2027-01-03',io:'입금',amt:103}]};
+    ok('키움: 처음 반영',applyKw(K),true); const S=D.stocks['KR:S'];
+    ok('키움: 수량·평단',S.qty+'/'+S.avg,'10/1100'); ok('키움: 매수 기록 2건',S.buys.length,2); ok('키움: 예전 기록 보관',S.buysOld.length,1);
+    ok('키움: 없는 국내 종목은 0주',D.stocks['KR:Z'].qty+'/'+D.stocks['KR:Z'].avg,'0/null'); ok('키움: 미국 그대로',D.stocks['US:T'].qty,7);
+    ok('키움: 예수금',D.cash,300000); ok('키움: GO에 없는 종목 알림',D.kw.extra.map(x=>x.nm).join(),'엑스');
+    D.kw.from='2027-01-01'; ok('키움: 새 입금만(연결 뒤·1만↑)',kwNewDeps().map(x=>x.amt).join(),'1000000');
+    kwDepAdd('2027-01-02',1000000); ok('키움: 넣으면 안 뜸',kwNewDeps().length,0);
+    ok('키움: 같은 것 두 번 안 함',applyKw(K),false);
+    D.kw=null; D.deps=[]; D.cash=null; }
   ok('계정마다 저장 칸 다름',dataKey('aaaaaaaaaaaaaaaa11')!==dataKey('bbbbbbbbbbbbbbbb22'),true);
   ok('계정 없으면 예전 칸',dataKey(''),KEY);
   D.stocks={'KR:E':newStock({key:'KR:E',name:'E',qty:0,price:10000,tier:'B'})};
