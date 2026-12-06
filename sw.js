@@ -9,3 +9,17 @@ self.addEventListener('fetch', e => {
     const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); return r;
   }).catch(() => caches.match(e.request).then(r => r || caches.match('./'))));
 });
+// 12/6: 매달 투입일 알림 (PC 도우미가 보냄)
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch (_) { d = { title: 'GO ETF', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'GO ETF', {
+    body: d.body || '', icon: 'icon-192.png', data: { url: d.url || './' }, tag: 'goetf-plan'
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+    for (const w of ws) if ('focus' in w) return w.focus();
+    return clients.openWindow(e.notification.data.url || './');
+  }));
+});
