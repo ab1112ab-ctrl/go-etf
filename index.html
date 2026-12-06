@@ -130,6 +130,7 @@ textarea{resize:vertical}
   <div id="warns"></div>
   <div class="qbox"><input id="q" type="search" placeholder="🔍 종목 검색 (이름·코드·섹터, 초성도 돼요: ㅅㅅㅈㅈ)" oninput="clearTimeout(window.__qt);window.__qt=setTimeout(render,200)"></div><div class="tbar"><div class="tabs" id="tabs"></div><div class="seg" id="seg"></div></div>
   <div class="list" id="list"></div>
+  <div class="sec" id="dep"></div>
   <div class="sec" id="perf"></div>
   <div class="sec" id="sec"></div>
   <div class="foot">
@@ -253,6 +254,7 @@ const ser=d=>JSON.stringify(d,(k,v)=>k.startsWith('_')?undefined:v);
 function store(){ if(!SELFTEST) localStorage.setItem(dataKey(CUR),ser(D)); }
 function save(){
   if(SELFTEST) return;
+  try{ snapTake(); }catch(e){}
   D.savedAt=nowStr(); D.savedAtMs=Date.now();
   store(); schedulePush();
 }
@@ -332,6 +334,7 @@ async function pullRec(){
   const id=syncId, RD=await decData(e.value,syncPw);
   if(syncId!==id) return;
   if(RD.kospi&&RD.kospi.d&&(!KOSPI||RD.kospi.at!==KOSPI.at)){ KOSPI=RD.kospi; localStorage.setItem('goetf_kospi',JSON.stringify(KOSPI)); render(); }
+  if(RD.hi52&&RD.hi52.d&&(!HI52||RD.hi52.at!==HI52.at||Object.keys(RD.hi52.d).length!==Object.keys(HI52.d||{}).length)){ HI52=RD.hi52; if(!SELFTEST) localStorage.setItem('goetf_hi52',JSON.stringify(HI52)); render(); }
   if(RD.hist&&RD.hist.d&&(!HIST||RD.hist.at!==HIST.at||JSON.stringify(Object.keys(RD.hist.d))!==JSON.stringify(Object.keys(HIST.d||{})))){ HIST=RD.hist; if(!SELFTEST) localStorage.setItem('goetf_hist',JSON.stringify(HIST)); }
   const pxCh=applyPx(RD.px);
   if(mergeRec(RD)||pxCh){ save(); render(); }
@@ -609,6 +612,7 @@ function render(){
   const w=[];
   const pend=r.act.filter(s=>s.recNew);
   if(pend.length) w.push('🔔 등급 조정 추천 '+pend.length+'건: '+pend.map(s=>`<a href="#" onclick="openDetail('${esc(s.key)}');return false">${esc(s.name)} ${esc(effTier(s)||'미정')}→${esc(gradeOf(s.recNew))}</a>`).join(', '));
+  { const pd=planDue(); if(pd) w.push(`💰 이번 달 투입일(${pd.day}일)이에요 · ${won(pd.amt)}${pd.got?' (기록 '+won(pd.got)+')':''} — <a href="#" onclick="openDep();return false">입금 기록</a> · <a href="#" onclick="openSim();return false">🧪 시뮬레이션</a>`); }
   if(r.missing.length) w.push('비중 계산 못 함 → 가격(또는 환율) 모름: '+r.missing.map(esc).join(', '));
   if(D.fxWarn) w.push('환율: '+esc(D.fxWarn));
   if(Object.keys(D.stocks).length){
@@ -656,6 +660,7 @@ function render(){
       const msg=t==null?'<span class="sm">목표 없음</span>':Math.abs(d)<1?'<span style="color:var(--ok)">목표 근처</span>':d<0?`<span style="color:var(--pri)">목표까지 ${(-d).toFixed(1)}%p</span>`:`<span style="color:var(--warn)">목표보다 +${d.toFixed(1)}%p</span>`;
       return `<div class="srow"><div>${esc(k)} <span class="sm">${o.n}</span></div><div><div class="sb" style="position:relative;overflow:visible"><i style="width:${r.ok?Math.min(100,w/scale*100):0}%;background:${secColor(k)}"></i>${t!=null?`<u style="position:absolute;top:-3px;bottom:-3px;width:2px;background:#111827;left:${Math.min(100,t/scale*100)}%"></u>`:''}</div><div class="sm">${Object.entries(o.sub).sort((a,b)=>b[1]-a[1]).map(([a,b])=>esc(a)+' '+(r.ok?pct(b,1):'')).join(' · ')}</div></div><div style="text-align:right"><b>${r.ok?w.toFixed(1)+'%':'모름'}</b>${t!=null?'<span class="sm"> / '+t+'%</span>':''}<div class="sm">${msg}</div></div></div>`}).join('')||'<div class="sm">-</div>')+
     (tsum>100?`<div class="warn">목표 합계가 ${tsum}%예요 (100% 넘음)</div>`:tsum?`<div class="sm" style="margin-top:6px">목표 합계 ${tsum}% · 나머지 ${100-tsum}%는 목표 없는 업종·현금</div>`:'');
+  renderDep(r);
   renderPerf(r);
   const secs=new Set(SECTORS);Object.values(D.stocks).forEach(s=>s.sector&&secs.add(s.sector));
   $('#dlSector').innerHTML=[...secs].map(x=>`<option value="${esc(x)}">`).join('');
@@ -723,6 +728,115 @@ function kospiAt(d){ if(!KOSPI||!KOSPI.d) return null; let best=null; for(const 
    기록한 매매만으로 계산: 그날 수익률 = (보유 주수×그날 종가 + 판 돈 − 산 돈) ÷ 산 돈.
    종가는 PC 도우미가 네이버 증권에서 첫 매수일부터 받아 '추천 칸' hist로 넘김 */
 let HIST=null; try{HIST=JSON.parse(localStorage.getItem('goetf_hist')||'null')}catch(e){}
+/* ---------- 52주 최고 대비 (12/6 사장님: '조정 받은 정도'를 숫자로 보기만 — 매수 추천·상태에는 안 씀) ---------- */
+let HI52=null; try{HI52=JSON.parse(localStorage.getItem('goetf_hi52')||'null')}catch(e){}
+function hiOf(s){
+  const h=HI52&&HI52.d&&HI52.d[s.key]; if(!h||!(h.hi>0)||!(s.price>0)||s.cur==='USD') return null;
+  return {hi:h.hi,d:h.d,dd:s.price/h.hi-1,ok:h.ok,chk:h.chk};
+}
+const ddTxt=x=>x.dd>=0?'52주 최고가':'52주 최고 대비 '+(x.dd*100).toFixed(0)+'%';
+
+/* ---------- 💰 적립 성과 (12/6) ----------
+   매달 넣은 돈(입금 기록) 기준. 매매는 그달 안에 사장님이 알아서 하므로, 비교는 '입금한 날 같은 돈을 코스피에 넣었다면'.
+   지금 가치 = GO 총자산(국내 주식 + 현금). 출금은 −금액으로 기록 */
+function depSum(upTo){ return (D.deps||[]).filter(x=>!upTo||x.d<=upTo).reduce((a,x)=>a+(num(x.amt)||0),0); }
+function kospiIf(upTo){   // 입금마다 그날 코스피를 산 것처럼 → 지금(upTo) 가치. 모르는 날이 있으면 null
+  const kn=kospiAt(upTo||today()); if(!kn) return null; let v=0;
+  for(const x of D.deps||[]){ if(upTo&&x.d>upTo) continue; const k0=kospiAt(x.d); if(!k0) return null; v+=(num(x.amt)||0)*kn/k0; }
+  return v;
+}
+function snapTake(){   // 하루 한 칸 (같은 날은 덮어씀) — 성과 그래프용
+  if(!(D.deps||[]).length) return; const r=compute(); if(!r.ok||!(r.T>0)) return;
+  D.snaps=D.snaps||[]; const d=today(), L=D.snaps[D.snaps.length-1], o={d,val:Math.round(r.T),dep:depSum(d)};
+  if(L&&L.d===d) D.snaps[D.snaps.length-1]=o; else D.snaps.push(o);
+}
+function monthDep(ym){ return (D.deps||[]).filter(x=>x.d.slice(0,7)===ym&&num(x.amt)>0).reduce((a,x)=>a+num(x.amt),0); }
+function planDue(){   // 이번 달 투입일이 지났는데 기록이 목표보다 적음
+  const P=D.plan||{}; if(!(P.amt>0&&P.day>0)) return null;
+  const t=new Date(), last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate(), day=Math.min(P.day,last);
+  if(t.getDate()<day) return null; const got=monthDep(today().slice(0,7));
+  return got>=P.amt?null:{day,amt:P.amt,got};
+}
+function renderDep(r){
+  const el=$('#dep'); if(!el) return;
+  const deps=D.deps||[], P=D.plan||{};
+  const head=`<h3 style="display:flex;align-items:center;flex-wrap:wrap;gap:6px">💰 적립 성과 <span class="sm">(넣은 돈 기준)</span><span style="margin-left:auto;display:flex;gap:6px"><button onclick="openDep()">💰 입금 기록</button><button onclick="openPlan()">⚙ 매달 투입</button></span></h3>`;
+  const ym=today().slice(0,7), md=monthDep(ym);
+  const planLine=P.amt>0?`<div class="sm" style="margin:2px 0 8px">매달 ${P.day}일 · ${won(P.amt)} · 이번 달 기록 <b>${won(md)}</b>${md>=P.amt?' ✅':''}</div>`:'<div class="sm" style="margin:2px 0 8px">⚙ 매달 투입에서 금액·날짜를 정하면 그날 알려 드려요.</div>';
+  if(!deps.length){ el.innerHTML=head+planLine+'<div class="sm">입금(또는 시작 잔고)을 기록하면 넣은 돈 대비 수익과, 같은 날 코스피에 넣었다면 얼마인지 비교해 드려요.</div>'; return; }
+  const dep=depSum(), val=r.ok?r.T:null, kv=kospiIf();
+  const c=v=>`<b style="color:${v>=0?'#dc2626':'#2563eb'}">${v>=0?'+':''}${won(v)}</b>`;
+  const p=(a,b)=>b>0?` <span class="sm">(${a>=b?'+':''}${((a/b-1)*100).toFixed(1)}%)</span>`:'';
+  el.innerHTML=head+planLine+`<table style="width:100%;font-size:14px">
+<tr><td>넣은 돈 누계 <span class="sm">${deps.length}번</span></td><td style="text-align:right"><b>${won(dep)}</b></td></tr>
+<tr><td><span style="display:inline-block;width:14px;height:3px;background:#2a78d6;vertical-align:middle"></span> 지금 가치 <span class="sm">(국내 주식+현금)</span></td><td style="text-align:right">${val==null?'모름 (가격 필요)':won(val)+p(val,dep)}</td></tr>
+${val!=null?`<tr><td>수익</td><td style="text-align:right">${c(val-dep)}</td></tr>`:''}
+<tr><td><span style="display:inline-block;width:14px;height:3px;background:#eb6834;vertical-align:middle"></span> 같은 날 코스피에 넣었다면</td><td style="text-align:right">${kv==null?'모름 (코스피 기록 필요)':won(kv)+p(kv,dep)}</td></tr>
+${val!=null&&kv!=null?`<tr><td><b>코스피 대비</b></td><td style="text-align:right">${c(val-kv)}</td></tr>`:''}</table>
+${(D.snaps||[]).length>=2?depSvg():'<div class="sm" style="margin-top:6px">하루하루 기록이 쌓이면 그래프가 생겨요.</div>'}`;
+}
+function depSvg(){
+  const S=D.snaps.slice(-400).map(x=>({d:x.d,val:x.val,dep:x.dep,k:kospiIf(x.d)}));
+  const W=640,H=200,L=58,R=12,Tp=12,B=24, xs=S.map(p=>new Date(p.d).getTime());
+  const vals=S.flatMap(p=>[p.val,p.dep,p.k]).filter(v=>v!=null), lo=Math.min(...vals), hi=Math.max(...vals), pad=Math.max(1,(hi-lo)*0.1);
+  const y0=lo-pad,y1=hi+pad,x0=xs[0],x1=xs[xs.length-1];
+  const X=t=>L+(x1===x0?0:(t-x0)/(x1-x0))*(W-L-R), Y=v=>Tp+(1-(v-y0)/(y1-y0))*(H-Tp-B);
+  const line=(k,col,dash)=>{const p=S.map((q,i)=>q[k]==null?null:[X(xs[i]),Y(q[k])]).filter(Boolean);return p.length>1?`<polyline fill="none" stroke="${col}" stroke-width="2" ${dash?'stroke-dasharray="5 4"':''} points="${p.map(a=>a.map(n=>n.toFixed(1)).join(',')).join(' ')}"/>`:''};
+  const man=v=>v>=1e8?(v/1e8).toFixed(1)+'억':Math.round(v/1e4).toLocaleString()+'만';
+  const ticks=[y0,(y0+y1)/2,y1].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e5e7eb"/><text x="${L-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="#6b7280">${man(v)}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:8px">${ticks}${line('dep','#9ca3af',1)}${line('k','#eb6834')}${line('val','#2a78d6')}
+<text x="${L}" y="${H-6}" font-size="11" fill="#6b7280">${esc(S[0].d)}</text><text x="${W-R}" y="${H-6}" font-size="11" text-anchor="end" fill="#6b7280">${esc(S[S.length-1].d)}</text></svg>
+<div class="sm">파랑 = 지금 가치 · 주황 = 코스피였다면 · 회색 점선 = 넣은 돈</div>`;
+}
+function openDep(){
+  const deps=(D.deps||[]).map((x,i)=>[x,i]).sort((a,b)=>a[0].d<b[0].d?1:-1);
+  $('#setBox').innerHTML=`<h3>💰 입금 기록</h3><p class="sm" style="font-size:14px">계좌에 돈을 넣은 날·금액. 처음엔 그날 계좌 잔고를 '시작 잔고'로 한 번 넣으세요. 뺀 돈은 −금액.</p>
+<div class="grid"><label>날짜<input id="dpD" type="date" value="${today()}"></label><label>금액 (원)<input id="dpA" type="number" value="${(D.plan&&D.plan.amt)||''}"></label>
+<label class="full">메모 <span>(선택)</span><input id="dpM" placeholder="예: 1월 투입 / 시작 잔고"></label>
+<label>예수금에도 더하기<select id="dpC"><option value="1">예 (GO 예수금 +)</option><option value="0">아니오 (키움 엑셀·API가 맞춰 줌)</option></select></label></div>
+<div class="btns" style="position:static"><span class="sp"></span><button class="p" onclick="addDep()">기록</button></div>
+<div class="log" style="margin-top:8px">${deps.map(([x,i])=>`${esc(x.d)} · <b style="color:${x.amt<0?'#2563eb':'#111827'}">${won(x.amt)}</b>${x.memo?' · '+esc(x.memo):''} <a href="javascript:void 0" onclick="delDep(${i})" style="color:#9ca3af;text-decoration:none;margin-left:4px">✕</a>`).join('<br>')||'아직 없어요'}</div>
+<div class="sm" style="margin-top:6px">합계 ${won(depSum())}</div>
+<div class="btns"><span class="sp"></span><button onclick="closeM('mSet')">닫기</button></div>`;
+  openM('mSet');
+}
+function addDep(){
+  const d=$('#dpD').value||today(), a=num($('#dpA').value); if(!a){toast('금액을 넣어 주세요');return}
+  D.deps=D.deps||[]; D.deps.push({d,amt:a,memo:$('#dpM').value.trim(),at:nowStr()});
+  if($('#dpC').value==='1') D.cash=Math.max(0,(num(D.cash)||0)+a);
+  save(); render(); openDep(); toast(`${d} ${won(a)} 기록`);
+}
+async function delDep(i){
+  const x=(D.deps||[])[i]; if(!x) return;
+  if(!await ask(`${x.d} ${won(x.amt)} 입금 기록을 지울까요?\n(예수금은 그대로 — 필요하면 현금 탭에서 고쳐 주세요)`)) return;
+  D.deps.splice(i,1); save(); render(); openDep();
+}
+function openPlan(){
+  const P=D.plan||{};
+  $('#setBox').innerHTML=`<h3>⚙ 매달 투입</h3><p class="sm" style="font-size:14px">매달 넣을 돈과 날짜. 그날이 지났는데 이번 달 입금 기록이 적으면 화면 위와 휴대폰 알림으로 알려 드려요 (PC 도우미가 보냄).</p>
+<div class="grid"><label>매달 금액 (원)<input id="plA" type="number" value="${P.amt||''}" placeholder="예: 1000000"></label><label>매달 며칠<input id="plD" type="number" min="1" max="31" value="${P.day||''}" placeholder="예: 10"></label></div>
+<div class="btns" style="position:static"><button onclick="pushOn()">🔔 이 휴대폰에서 알림 받기</button><span class="sp"></span><button class="p" onclick="savePlan()">저장</button></div>
+<div class="sm" style="margin-top:6px">알림 받는 기기 ${(D.pushSubs||[]).length}대${(D.pushSubs||[]).length?` · <a href="javascript:void 0" onclick="pushOffAll()">모두 끄기</a>`:''}</div>
+<div class="btns"><span class="sp"></span><button onclick="closeM('mSet')">닫기</button></div>`;
+  openM('mSet');
+}
+function savePlan(){
+  const a=num($('#plA').value), d=parseInt($('#plD').value)||0;
+  D.plan=a>0&&d>=1&&d<=31?{amt:a,day:d}:null; save(); closeM('mSet'); render(); toast(D.plan?`매달 ${d}일 ${won(a)} 저장`:'매달 투입 끔');
+}
+const VAPID_PUB='BHIuY2mtMj-FCjRhq-8NkzJknzoI4QDfRQTmU0676BA62i6HgWQNGzRmwEf3Eemj7IIQNy4wTPc8Qw2b7gHUeBM';
+async function pushOn(){
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast('이 브라우저는 알림이 안 돼요 (휴대폰 크롬에서 설치한 GO 앱으로)');return}
+    if(await Notification.requestPermission()!=='granted'){toast('알림 허용을 눌러야 받을 수 있어요');return}
+    const reg=await navigator.serviceWorker.ready;
+    const b=atob(VAPID_PUB.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-VAPID_PUB.length%4)%4));
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(b,c=>c.charCodeAt(0))});
+    const j=sub.toJSON(); D.pushSubs=(D.pushSubs||[]).filter(x=>x.endpoint!==j.endpoint); D.pushSubs.push({endpoint:j.endpoint,keys:j.keys,at:nowStr()});
+    save(); openPlan(); toast('🔔 이 기기에서 알림을 받아요');
+  }catch(e){toast('알림 켜기 실패: '+e.message)}
+}
+async function pushOffAll(){ if(!await ask('알림 받는 기기를 모두 뺄까요?')) return; D.pushSubs=[]; save(); openPlan(); }
 function retSeries(s,H){
   const tr=(s.buys||[]).filter(b=>b.d&&b.n>0&&b.p>0).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
   const first=(tr.find(b=>b.side!=='sell')||{}).d; if(!first) return {pts:[],first:null};
@@ -737,8 +851,9 @@ function retSeries(s,H){
 }
 function retBox(s){
   if(s.market==='US'||s.cur==='USD') return '';
-  const {pts,first}=retSeries(s,HIST&&HIST.d);
-  const head='<div class="sect"><h4>📈 매수 후 수익률 <span class="sm">(기록한 매매 기준 · 국내)</span></h4>';
+  const {pts,first}=retSeries(s,HIST&&HIST.d), hx=hiOf(s);
+  const head='<div class="sect"><h4>📈 매수 후 수익률 <span class="sm">(기록한 매매 기준 · 국내)</span></h4>'+
+    (hx?`<div class="sm" style="margin-bottom:6px;font-size:13px">📉 52주 최고 <b>${fmt(hx.hi)}원</b> (${esc(hx.d)}) · 지금 <b>${(hx.dd*100).toFixed(1)}%</b>${hx.ok||!hx.chk?'':` <span style="color:#6b7280">ⓘ 네이버 요약 52주 최고는 ${fmt(hx.chk)}원 (기준이 달라 다르게 나옴 · 이유 확인 못 함)</span>`} <span style="color:#9ca3af">(참고용 · 매수 추천엔 안 씀)</span></div>`:'');
   if(!first) return head+'<div class="sm">📝 매매 기록에 산 날을 넣으면 그날부터 수익률이 그려져요. 예전에 산 것도 날짜를 바꿔 넣을 수 있어요 (수량 반영 \'아니오\').</div></div>';
   if(!pts.length) return head+`<div class="sm">첫 매수 ${esc(first)} · PC 도우미가 장 끝난 뒤(15:40~) 종가를 받아 오면 그래프가 나와요.</div></div>`;
   const L=pts[pts.length-1], c=v=>v==null?'모름':`<b style="color:${v>=0?'#dc2626':'#2563eb'}">${v>=0?'+':''}${v.toFixed(1)}%</b>`;
@@ -834,6 +949,7 @@ function card(s){
   const rg=recGrade(s);
   const rec=(s.tier&&rg&&!rg.split('/').includes(s.tier))?`<span class="b rec">🤖 ${esc(rg)} 추천</span>`:'';
   const price=s.price==null?'가격 모름':(s.cur==='USD'?'$'+fmt(s.price,2):fmt(s.price)+'원')+(s.price!=null&&/^\d{4}-\d\d-\d\d$/.test(s.pxDay||'')?' ('+s.pxDay.slice(5).replace('-','/')+' 종가)':'');
+  const hx=hiOf(s);
   return `<div class="c ${g}" onclick="openDetail('${esc(s.key)}')">
 <div class="r1">${tierChip(s)}${s._main?'<span class="b main">주력</span>':''}${rec}<span class="nm">${esc(s.name)}</span>${secChip(s)}<span class="w">${pct(s._w,1)}</span></div>
 <div class="bar ${g}"><i style="width:${fill}%"></i>${cap?'<u style="left:80%"></u>':''}</div>
@@ -841,7 +957,7 @@ function card(s){
 <span class="st ${g}">${s._st[1]}</span>
 ${s.recNew?`<div class="meta" style="margin-top:6px;color:#b45309;font-weight:700">🔔 ${esc(effTier(s)||'미정')} → ${esc(gradeOf(s.recNew))} ${'SABCDE'.indexOf(lowTier(gradeOf(s.recNew)))<'SABCDE'.indexOf(effTier(s)||'E')?'상향':'하향'} 추천 · 눌러서 확인</div>`:''}
 ${rg&&s.rec.reason?`<div class="meta" style="margin-top:6px;color:#4338ca">🤖 ${esc(s.rec.reason)}${s.rec.kind==='month'?' <span class="sm">('+esc(s.rec.at.slice(0,7))+' 점검)</span>':''}</div>`:''}
-<div class="meta" style="margin-top:6px">${s._v?won(s._v)+' · ':''}${s.rec&&s.rec.mcap?'시총 '+mcapTxt(s.rec.mcap)+' · ':''}${s.sub?esc(s.sub):(s.sector?'':'섹터 모름')}${s._a1!=null&&g==='ok'?' · 1주 사면 '+pct(s._a1):''}</div>
+<div class="meta" style="margin-top:6px">${hx?`<span title="52주 최고 ${fmt(hx.hi)}원 (${esc(hx.d)})">📉 ${ddTxt(hx)}</span> · `:''}${s._v?won(s._v)+' · ':''}${s.rec&&s.rec.mcap?'시총 '+mcapTxt(s.rec.mcap)+' · ':''}${s.sub?esc(s.sub):(s.sector?'':'섹터 모름')}${s._a1!=null&&g==='ok'?' · 1주 사면 '+pct(s._a1):''}</div>
 </div>`;
 }
 function unEx(k){const s=D.stocks[k];if(!s)return;s.ex=false;D.excl[k]=false;save();render();toast(s.name+' → 개별종목으로 옮김')}
@@ -855,6 +971,8 @@ function openMenu(){
 <button onclick="closeM('mSet');exportList()">📤 종목 목록 내보내기 <span class="sm">(Claude에게 추천 받을 때)</span></button>
 <button onclick="closeM('mSet');$('#recFile').click()">🤖 Claude 추천 불러오기</button>
 <button onclick="closeM('mSet');openSim()">🧪 매수 시뮬레이션 (예: 1000만원이면 뭘 몇 주?)</button>
+<button onclick="closeM('mSet');openDep()">💰 입금 기록 (적립 성과)</button>
+<button onclick="closeM('mSet');openPlan()">⚙ 매달 투입 금액·날짜 · 🔔 알림</button>
 <button onclick="closeM('mSet');openFx()">💵 환율</button>
 <button onclick="closeM('mSet');openSync()">👤 계정 바꾸기·추가 (본인 / 어머니) · 연동</button>
 <button onclick="closeM('mSet');backup()">💾 백업 (파일로 저장)</button>
@@ -953,37 +1071,44 @@ ${key?recBox(s):''}
 /* ---------- 🧪 매수 시뮬레이션 (실제 데이터는 안 바뀜) ----------
    사장님 방식 그대로: ① 안 가진 종목 보초병 1주 ② 그다음 1주씩 돌아가며 모으기 (티어 높은 것부터, 상한까지 덜 찬 것부터)
    상한(총자산 대비)을 넘는 매수는 안 함. 산 돈은 예수금에서 빠지고, 예산이 예수금보다 크면 그 차이만큼 새 돈이 들어온 것으로 봄 */
-function planBuys(budget){
+function planBuys(budget,useSec){
   const r=compute(); if(!r.ok) return {err:'가격(또는 환율)을 모르는 종목이 있어요'};
   const T=r.T+Math.max(0,budget-r.C);   // 새로 넣는 돈만큼 총자산 증가
   const ord='SABCDE';
   const st=r.act.filter(s=>!s.broken&&s._pk>0&&ord.includes(effTier(s)||'?')).map(s=>({s,v:s._v||0,cap:capOf(s)/100,n:0,first:!(s.qty>0)}));
   const rank=x=>ord.indexOf(effTier(x.s))*10+(x.v/T)/x.cap;   // 티어 높은 순 → 상한 대비 덜 찬 순
   let left=budget;
-  const tryBuy=x=>{ if(x.s._pk>left) return false; if((x.v+x.s._pk)/T>x.cap+1e-12) return false; x.v+=x.s._pk; x.n++; left-=x.s._pk; return true; };
+  // 12/6: 🎯 업종 목표를 상한처럼 (켰을 때만, 목표 없는 업종은 그대로) — 업종 합이 목표를 넘는 1주는 안 삼
+  const tg=useSec?(D.secT||{}):{}, sv={}; for(const s of r.act){ const k=s.sector||''; sv[k]=(sv[k]||0)+(s._v||0); }   // 업종 합은 못 사는 종목(중단·미정)까지 다 더함
+  const secOk=x=>{ const t=num(tg[x.s.sector||'']); return t==null||(sv[x.s.sector||'']+x.s._pk)/T<=t/100+1e-12; };
+  const secFull=new Set();
+  const tryBuy=x=>{ if(x.s._pk>left) return false; if((x.v+x.s._pk)/T>x.cap+1e-12) return false; if(!secOk(x)){secFull.add(x.s.sector);return false;} x.v+=x.s._pk; x.n++; sv[x.s.sector||'']+=x.s._pk; left-=x.s._pk; return true; };
   st.filter(x=>x.first).sort((a,b)=>rank(a)-rank(b)).forEach(tryBuy);   // ① 보초병
   for(let pass=0;pass<10000;pass++){ let any=false; for(const x of st.slice().sort((a,b)=>rank(a)-rank(b))) if(tryBuy(x)) any=true; if(!any) break; }   // ② 1주씩
   const buys=st.filter(x=>x.n>0).map(x=>({key:x.s.key,name:x.s.name,tier:effTier(x.s),n:x.n,amt:x.n*x.s._pk,w0:(x.s._v||0)/T,w1:x.v/T,cap:x.cap,first:x.first}));
   buys.sort((a,b)=>ord.indexOf(a.tier)-ord.indexOf(b.tier)||b.amt-a.amt);
   const skip=r.act.filter(s=>!(s._pk>0)||!ord.includes(effTier(s)||'?')||s.broken).length;
   const cant=st.filter(x=>x.n===0&&!(x.s.qty>0)).map(x=>x.s.name+' (1주 '+won(x.s._pk)+' > 상한 '+won(x.cap*T)+')');
-  return {buys,spent:budget-left,left,T,skip,cant};
+  return {buys,spent:budget-left,left,T,skip,cant,secFull:[...secFull]};
 }
 function openSim(){
   const r=compute();
   $('#setBox').innerHTML=`<h3>🧪 매수 시뮬레이션</h3><p class="sm" style="font-size:14px">이 돈으로 사장님 방식대로 사면 어떻게 되는지 미리 봐요. <b>실제 데이터는 바뀌지 않아요.</b><br>① 안 가진 종목 보초병 1주 → ② 1주씩 돌아가며 모으기 (티어 높은 순·상한까지 덜 찬 순), 상한 넘는 매수는 안 함</p>
-<div class="grid"><label>쓸 돈 (원)<input id="simBud" type="number" value="${num(D.cash)||10000000}"></label><label class="sm" style="justify-content:flex-end">지금 예수금 ${won(r.C)} · 예수금보다 많으면 그만큼 새로 넣는 돈으로 계산</label></div>
+<div class="grid"><label>쓸 돈 (원)<input id="simBud" type="number" value="${num(D.cash)||10000000}"></label><label class="sm" style="justify-content:flex-end">지금 예수금 ${won(r.C)} · 예수금보다 많으면 그만큼 새로 넣는 돈으로 계산</label>
+<label class="full">🎯 업종 목표 비중 지키기<select id="simSec"><option value="0">아니오 (종목 상한만)</option><option value="1"${localStorage.getItem('goetf_simsec')==='1'?' selected':''}>예 (업종 목표를 넘는 매수는 안 함)${Object.keys(D.secT||{}).length?'':' — 목표 아직 없음'}</option></select></label></div>
 <div class="btns" style="position:static"><span class="sp"></span><button class="p" onclick="runSim()">시뮬레이션</button></div><div id="simRes"></div>
 <div class="btns"><span class="sp"></span><button onclick="closeM('mSet')">닫기</button></div>`;
   openM('mSet');
 }
 function runSim(){
   const b=num($('#simBud').value); if(!(b>0)){toast('금액을 넣어 주세요');return}
-  const p=planBuys(b); if(p.err){$('#simRes').innerHTML=`<div class="warn">${p.err}</div>`;return}
+  const us=$('#simSec')&&$('#simSec').value==='1'; if(!SELFTEST) localStorage.setItem('goetf_simsec',us?'1':'0');
+  const p=planBuys(b,us); if(p.err){$('#simRes').innerHTML=`<div class="warn">${p.err}</div>`;return}
   $('#simRes').innerHTML=`<div class="calc" style="margin-top:10px"><b>${p.buys.length}종목 · ${p.buys.reduce((a,x)=>a+x.n,0)}주 · ${won(p.spent)} 사용 · 남는 돈 ${won(p.left)}</b>
 <div class="sm">총자산 ${won(p.T)} 기준${p.skip?` · 티어 미정·제외·가격 모름 ${p.skip}종목은 뺌`:''}</div></div>
 <div class="prev" style="margin-top:8px"><table><tr><th class="l">종목</th><th>티어</th><th>살 주수</th><th>금액</th><th>비중 (지금→후)</th><th>상한</th></tr>
 ${p.buys.map(x=>`<tr><td class="l">${esc(x.name)}${x.first?' 🪖':''}</td><td>${tierBadge(x.tier)}</td><td><b>${x.n}주</b></td><td>${won(x.amt)}</td><td>${pct(x.w0,1)} → <b>${pct(x.w1,1)}</b></td><td>${(x.cap*100).toFixed(0)}%</td></tr>`).join('')||'<tr><td class="l" colspan="6">살 수 있는 종목이 없어요 (예산·상한 확인)</td></tr>'}</table></div>
+${p.secFull&&p.secFull.length?`<div class="sm" style="margin-top:6px">🎯 업종 목표에 닿아 더 안 산 업종: ${p.secFull.map(esc).join(', ')}</div>`:''}
 ${p.cant&&p.cant.length?`<div class="warn">1주만 사도 상한을 넘어 못 산 종목: ${p.cant.map(esc).join(', ')}<br><span class="sm">총자산이 커지면 살 수 있어요.</span></div>`:''}<p class="sm">🪖 = 보초병(처음 1주). 가격은 GO에 저장된 현재가 기준이라 실제 주문 가격과 다를 수 있어요.</p>`;
 }
 // 직접 산 것 기록: 수량 += n, 평균단가 다시 계산, (원하면) 예수금에서 뺌, 매수 기록 남김. 성과 지수는 안 건드림(가격 변화 아님)
@@ -1428,6 +1553,32 @@ if(SELFTEST){
     ok('수익률: 산 날·판 날 표시',pts.map(p=>(p.b?'b':'')+(p.s?'s':'')).join(','),'b,b,s');
     ok('수익률: 그래프 그려짐',retSvg(pts).includes('<polyline'),true);
     ok('수익률: 기록 없으면 안내',retBox(newStock({key:'KR:Z',name:'Z'})).includes('산 날을 넣으면'),true); }
+  // 적립 성과: 1/10 100만(코스피 2000) · 2/10 100만(코스피 2500) · 지금 코스피 2500 → 코스피였다면 125만+100만=225만
+  { const K0=KOSPI; KOSPI={d:{'2027-01-10':2000,'2027-02-10':2500,'2027-03-02':2500}};
+    D.deps=[{d:'2027-01-10',amt:1000000},{d:'2027-02-10',amt:1000000}];
+    ok('적립: 넣은 돈 합',depSum(),2000000); ok('적립: 2월 9일까지 넣은 돈',depSum('2027-02-09'),1000000);
+    ok('적립: 코스피였다면',Math.round(kospiIf('2027-03-02')),2250000);
+    ok('적립: 1월 말 코스피였다면(1/10 기준가 그대로)',Math.round(kospiIf('2027-01-31')),1000000);
+    D.deps.push({d:'2027-02-20',amt:-500000}); ok('적립: 출금은 빼고',depSum(),1500000);
+    ok('적립: 이번 달 입금만',monthDep('2027-02'),1000000);
+    D.deps=[]; KOSPI=K0; }
+  // 매달 투입일: 오늘이 투입일 이후 + 기록 없음 → 알림 / 다 넣었으면 없음
+  { const td=new Date().getDate(); D.plan={amt:1000000,day:1}; D.deps=[];
+    ok('투입일: 기록 없으면 알림',!!planDue(),true);
+    D.deps=[{d:today(),amt:1000000}]; ok('투입일: 다 넣으면 알림 없음',planDue(),null);
+    D.plan={amt:1000000,day:Math.min(31,td+1)}; D.deps=[]; ok('투입일: 아직 날짜 전이면 없음',td===new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate()?null:planDue(),null);
+    D.plan=null; D.deps=[]; }
+  // 52주 최고 대비
+  { const H0=HI52; HI52={d:{'KR:H':{hi:20000,d:'2026-06-01',ok:true,chk:20000}}};
+    const hx=hiOf(newStock({key:'KR:H',price:15000})); ok('52주: 고점 대비 -25%',ddTxt(hx),'52주 최고 대비 -25%');
+    ok('52주: 가격 모르면 안 보임',hiOf(newStock({key:'KR:H',price:null})),null); HI52=H0; }
+  // 시뮬 + 업종 목표: 반도체 목표 1% → A(반도체) 1주(10만=1%)만, C(음식료)는 그대로 6주
+  D.stocks={'KR:A':newStock({key:'KR:A',name:'A종목',price:100000,tier:'A',sector:'반도체'}),'KR:C':newStock({key:'KR:C',name:'C종목',price:50000,tier:'C',sector:'음식료'})};
+  D.cash=10000000; D.secT={'반도체':1};
+  { const p=planBuys(10000000,true), m=Object.fromEntries(p.buys.map(x=>[x.name,x.n]));
+    ok('시뮬 업종: 반도체 1주까지',m['A종목'],1); ok('시뮬 업종: 음식료는 상한까지 6주',m['C종목'],6); ok('시뮬 업종: 막힌 업종 표시',p.secFull.join(),'반도체');
+    ok('시뮬 업종 끔: A 5주',Object.fromEntries(planBuys(10000000,false).buys.map(x=>[x.name,x.n]))['A종목'],5); }
+  D.cash=null; D.secT={};
   ok('계정마다 저장 칸 다름',dataKey('aaaaaaaaaaaaaaaa11')!==dataKey('bbbbbbbbbbbbbbbb22'),true);
   ok('계정 없으면 예전 칸',dataKey(''),KEY);
   D.stocks={'KR:E':newStock({key:'KR:E',name:'E',qty:0,price:10000,tier:'B'})};
