@@ -56,8 +56,9 @@ textarea{resize:vertical}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
 .c{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 2px #0000000d;cursor:pointer;border-left:5px solid var(--unk)}
 .c.ok{border-left-color:var(--ok)}.c.stop{border-left-color:var(--stop)}.c.warn{border-left-color:var(--warn)}
-.c .r1{display:flex;align-items:center;gap:6px}
-.c .nm{font-weight:700;font-size:17px;min-width:0;flex:0 1 auto;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.25}
+.c .r1{display:flex;align-items:center;gap:5px}
+.c .nm{font-weight:700;font-size:17px;min-width:0;flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.sct{font-size:11px;font-weight:700;padding:1px 6px;border-radius:99px;white-space:nowrap;flex:none}
 .krw{font-size:.8em;color:#9ca3af;font-weight:500;white-space:nowrap;margin-left:4px}
 .c .w{margin-left:auto;font-size:22px;font-weight:800;flex:none;padding-left:6px}
 .c .meta{font-size:12px;color:var(--sub);margin-top:2px}
@@ -432,7 +433,7 @@ function openKw(){
 <p class="sm" style="font-size:14px">계좌 ${esc(K.acct)} · 마지막 반영 ${esc(K.at)} · 평일 장 끝나고 하루 한 번</p>
 <div class="sumc"><div><span>🇰🇷 한국 보유</span><b>${K.n}종목</b><span>예수금 ${won(K.cash||0)}</span></div>
 <div><span>🇺🇸 미국 보유</span><b>${K.us?K.us.n+'종목':'못 받음'}</b><span>${K.us?'달러 $'+fmt(K.us.cash||0,2)+' · 환율 '+fmt(K.us.fx,2):esc(K.usErr||'')}</span></div></div>
-<p class="sm" style="font-size:13px">수량·평단·현재가·예수금·매수 기록(마지막으로 다 판 뒤부터)이 키움 기준으로 맞춰져요. GO에 없는 종목을 사면 자동으로 등록되고 🤖 등급·이유가 붙어요.</p>
+<p class="sm" style="font-size:13px">수량·평단·현재가·예수금·매수 기록(마지막으로 다 판 뒤부터)이 키움 기준으로 맞춰져요. GO에 없는 종목을 사면 자동으로 등록되고 등급·이유가 붙어요.</p>
 ${(K.added||[]).length?`<p class="sm" style="font-size:13px">🆕 자동 등록한 종목: ${K.added.slice(-8).map(x=>esc(x.nm)+' ('+esc(String(x.at).slice(5,10))+')').join(', ')}</p>`:''}
 ${(()=>{const c=Object.assign({},K.chk||{},(K.us&&K.us.chk)||{});return Object.keys(c).length?`<p class="sm" style="font-size:14px;color:#b45309">⚠ 거래내역으로 센 수량이 잔고와 다른 종목: ${Object.entries(c).map(([k,v])=>esc((D.stocks[k]&&D.stocks[k].name)||k)+' (거래 '+v.trades+' / 잔고 '+v.hold+')').join(', ')} — 매수일이 틀릴 수 있어요 (주식 분할 등)</p>`:''})()}
 <b style="font-size:14px">최근 원화 입출금</b>
@@ -467,10 +468,10 @@ function recAccept(ok){
   if(ok){
     if(s.tier) s.tier=lowTier(gradeOf(n));   // 직접 고른 티어였으면 새 등급으로
     s.rec=n;
-    s.tierLog.push({at:nowStr(),from:before||'미정',to:effTier(s)||'미정',why:'🤖 조정 추천 OK — '+(n.reason||'')});
+    s.tierLog.push({at:nowStr(),from:before||'미정',to:effTier(s)||'미정',why:'조정 추천 OK — '+(n.reason||'')});
   } else {
     if(!s.tier) s.tier=before;   // 추천 따르던 종목은 지금 등급으로 고정
-    s.tierLog.push({at:nowStr(),from:before||'미정',to:before||'미정',why:'🤖 '+gradeOf(n)+' 조정 추천 → 그대로 둠'});
+    s.tierLog.push({at:nowStr(),from:before||'미정',to:before||'미정',why:''+gradeOf(n)+' 조정 추천 → 그대로 둠'});
   }
   s.recSeen=n.at; delete s.recNew;
   save(); closeM('mDetail'); render(); toast(ok?'등급을 바꿨어요':'그대로 뒀어요');
@@ -704,8 +705,8 @@ let MK=SELFTEST?'KR':(localStorage.getItem('goetf_mk')==='US'?'US':'KR'), stF=''
 function setMk(m){ MK=m; if(!SELFTEST) localStorage.setItem('goetf_mk',m); tab=''; stF=''; secPick=''; render(); window.scrollTo({top:0,behavior:'smooth'}); }
 function setF(f){ stF=stF===f?'':f; if(tab==='ex') tab=''; render(); }
 function tierBadge(t){return `<span class="b t${t||'_'}">${TIER_NAME[t||'']}</span>`}
-// 카드·상세용: 직접 고른 티어 / 🤖추천 따름 / 미정
-function tierChip(s){if(s.tier)return tierBadge(s.tier);const t=recTier(s);return t?tierBadge(t)+'<span class="sm" title="Claude 추천 따름">🤖</span>':tierBadge('')}
+// 카드·상세용: 직접 고른 티어 / 추천 따름 / 미정
+function tierChip(s){if(s.tier)return tierBadge(s.tier);const t=recTier(s);return t?tierBadge(t):tierBadge('')}
 function setTab(t,f){   // 12/3: 누를 때 화면이 내려가지 않게 — 탭이 화면 밖(위 요약 칸에서 누름)일 때만 탭으로 이동
   tab=t; if(f!==undefined) stF=f; const el=$('#tabs'), y0=el.getBoundingClientRect().top; render();
   const top=$('.top').offsetHeight;
@@ -738,7 +739,7 @@ function render(){
   const pend=r.act.filter(s=>s.recNew);
   if(pend.length) w.push('🔔 등급 조정 추천 '+pend.length+'건: '+pend.map(s=>`<a href="#" onclick="openDetail('${esc(s.key)}');return false">${esc(s.name)} ${esc(effTier(s)||'미정')}→${esc(gradeOf(s.recNew))}</a>`).join(', '));
   const nw=Object.values(D.stocks).filter(s=>s.autoAt&&mkOf(s)===MK&&(!recGrade(s)||(Date.now()-new Date(s.autoAt))/864e5<3));
-  if(nw.length) w.push('🆕 새로 산 종목을 자동으로 등록했어요: '+nw.map(s=>`<a href="#" onclick="openDetail('${esc(s.key)}');return false">${esc(s.name)}</a> ${recGrade(s)?'🤖 '+esc(recGrade(s))+' 등급':'🤖 분석 중'}`).join(', '));
+  if(nw.length) w.push('🆕 새로 산 종목을 자동으로 등록했어요: '+nw.map(s=>`<a href="#" onclick="openDetail('${esc(s.key)}');return false">${esc(s.name)}</a> ${recGrade(s)?esc(recGrade(s))+' 등급':'분석 중'}`).join(', '));
   if(!us){ const pd=planDue(); if(pd) w.push(`💰 이번 달 투입일(${pd.day}일)이에요 · ${won(pd.amt)}${pd.got?' (기록 '+won(pd.got)+')':''} — <a href="#" onclick="openDep();return false">입금 기록</a> · <a href="#" onclick="openSim();return false">🧪 시뮬레이션</a>`);
     for(const x of kwNewDeps().slice(0,3)) w.push(`💰 키움에 새 입금 ${won(x.amt)} (${esc(x.d)}) — <a href="#" onclick="kwDepAdd('${esc(x.d)}',${x.amt});return false">입금 기록에 넣기</a> · <a href="#" onclick="kwDepSkip('${esc(x.d)}',${x.amt});return false">아님</a>`); }
   if(r.missing.length) w.push('비중 계산 못 함 → 가격(또는 환율) 모름: '+r.missing.map(esc).join(', '));
@@ -781,6 +782,7 @@ function render(){
     const emp=qv?'검색한 종목이 없어요':tb==='hold'?`아직 ${us?'미국':'한국'} 보유 종목이 없어요.<br><span class="sm">키움에서 사면 다음 날(평일 장 끝난 뒤) 자동으로 여기에 들어와요.</span><br><br><button onclick="setTab('watch')">👀 관심 종목 보기</button>`:
       tb==='watch'?`관심 종목이 없어요.<br><span class="sm">☰ 메뉴 → ➕ 종목 직접 추가 · 또는 Claude에게 레포트를 주면 등록해 드려요.</span>`:'해당하는 종목이 없어요';
     $('#list').innerHTML=rows.map(card).join('')||`<div class="empty">${emp}</div>`;
+    fitNames();
   }
   // 업종(섹터) — 지금 비중 vs 내 목표
   const g=secWeights(r), tg=secTOf(MK);
@@ -1098,27 +1100,33 @@ function secChips(r){
     ks.map(k=>`<button class="${secPick===k?'on':''}" onclick="pickSec('${esc(k).replace(/'/g,'&#39;')}')" style="${secPick===k?'':'border-color:'+(k==='모름'?'#d1d5db':secColor(k))}"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${k==='모름'?'#d1d5db':secColor(k)};margin-right:4px"></span>${esc(k)} <span class="sm">${g[k].n}</span></button>`).join('');
 }
 // 종목명 옆 업종 표시 (도넛·막대와 같은 색)
+function secTag(s){ if(!s.sector) return ''; const c=secColor(s.sector); return `<span class="sct" style="color:${c};background:${c}1f">${esc(s.sector)}</span>`; }
+// 이름 길이에 맞춰 글자 크기 (한 줄에 다 보이게)
+function nmSz(n){ const L=[...String(n||'')].reduce((a,ch)=>a+(/[\x00-\x7f]/.test(ch)?0.55:1),0); return L<=8?17:L<=11?15.5:L<=14?14:L<=18?12.5:11.5; }
+// 이름이 칸보다 길면 글자를 줄여 한 줄에 다 보이게 (최소 10px)
+function fitNames(){ requestAnimationFrame(()=>document.querySelectorAll('#list .nm').forEach(el=>{ if(!el.dataset.f0) el.dataset.f0=parseFloat(el.style.fontSize)||17; let f=+el.dataset.f0; el.style.fontSize=f+'px'; while(el.scrollWidth>el.clientWidth+1&&f>10){ f-=0.5; el.style.fontSize=f+'px'; } })); }
+addEventListener('resize',()=>{ clearTimeout(window._fnT); window._fnT=setTimeout(fitNames,200); });
 function secChip(s){return s.sector?`<span class="b" style="background:${secColor(s.sector)};font-weight:700">${esc(s.sector)}</span>`:''}
 const mcapTxt=m=>m>=10000?(m/10000).toFixed(m>=100000?0:1).replace(/\.0$/,'')+'조':fmt(m)+'억';
 // 12/6: 보유 카드 = 비중 막대·평단→지금·수익률 / 관심 카드(레포트로 등록만) = 짧게 (가격·조정폭·등급 이유·살 수 있나)
 function card(s){
   const g=s._st[0], cap=s._cap, held=(s.qty||0)>0, us=s.cur==='USD';
   const rg=recGrade(s);
-  const rec=(s.tier&&rg&&!rg.split('/').includes(s.tier))?`<span class="b rec">🤖 ${esc(rg)} 추천</span>`:'';
+  const rec=(s.tier&&rg&&!rg.split('/').includes(s.tier))?` <span class="sm" style="color:#9ca3af">· 추천 등급 ${esc(rg)}</span>`:'';
   const P=v=>v==null?'모름':us?pxUS(v):fmt(v)+'원';
   const pxd=s.price!=null&&/^\d{4}-\d\d-\d\d$/.test(s.pxDay||'')?' <span class="sm">('+s.pxDay.slice(5).replace('-','/')+')</span>':'';
   const hx=hiOf(s);
   const plb=v=>v==null?'':`<span class="plb ${v>=0?'up':'dn'}">${sgn(v)}${(v*100).toFixed(1)}%</span>`;
-  const top=`<div class="r1">${tierChip(s)}${s._main?'<span class="b main">주력</span>':''}${rec}${s.autoAt&&(Date.now()-new Date(s.autoAt))/864e5<7?'<span class="b new" title="키움에서 새로 사서 자동 등록">🆕</span>':''}<span class="nm">${esc(s.name)}</span>${secChip(s)}<span class="w">${held?pct(s._w,1):''}</span></div>`;
+  const top=`<div class="r1">${tierChip(s)}<span class="nm" style="font-size:${nmSz(s.name)}px">${esc(s.name)}</span>${secTag(s)}<span class="w">${held?pct(s._w,1):''}</span></div>`;
   const bell=s.recNew?`<div class="meta" style="margin-top:6px;color:#b45309;font-weight:700">🔔 ${esc(effTier(s)||'미정')} → ${esc(gradeOf(s.recNew))} ${'SABCDE'.indexOf(lowTier(gradeOf(s.recNew)))<'SABCDE'.indexOf(effTier(s)||'E')?'상향':'하향'} 추천 · 눌러서 확인</div>`:'';
-  const why=rg&&s.rec.reason?`<div class="why">🤖 ${esc(s.rec.reason)}${s.rec.kind==='month'?' <span class="sm">('+esc(s.rec.at.slice(0,7))+' 점검)</span>':''}</div>`:(!rg&&!s.tier?'<div class="why" style="color:#9ca3af">🤖 분석 기다리는 중 — PC 도우미가 곧 등급과 이유를 붙여요</div>':'');
+  const why=rg&&s.rec.reason?`<div class="why">${esc(s.rec.reason)}${rec}${s.rec.kind==='month'?' <span class="sm">('+esc(s.rec.at.slice(0,7))+' 점검)</span>':''}</div>`:(!rg&&!s.tier?'<div class="why" style="color:#9ca3af">분석 기다리는 중 — PC 도우미가 곧 등급과 이유를 붙여요</div>':'');
   if(held){
     const fill=(s._w!=null&&cap)?Math.min(100,s._w*100/cap*80):0;   // 상한 = 막대 80% 지점
     return `<div class="c ${g}" onclick="openDetail('${esc(s.key)}')">${top}
 <div class="bar ${g}"><i style="width:${fill}%"></i>${cap?'<u style="left:80%"></u>':''}</div>
 <div class="barl"><span>${fq(s.qty)}주 · ${s._v!=null?mny2(s._v,mkOf(s)):'가격 모름'}</span><span>${cap==null?'상한 모름':'상한 '+cap+'%'+(s._w!=null?' · 여유 '+sgn(cap-s._w*100)+(cap-s._w*100).toFixed(1)+'%p':'')}</span></div>
 <div class="hrow"><span>평단 ${P(num(s.avg))} → 지금 <b>${P(s.price)}</b>${pxd}</span>${plb(s._pl)}</div>
-<span class="st ${g}">${s._st[1]}</span>${bell}${why}
+<span class="st ${g}">${s._st[1]}</span>${s.autoAt&&(Date.now()-new Date(s.autoAt))/864e5<7?' <span class="sct" style="color:#b45309;background:#fef3c7" title="키움에서 새로 사서 자동 등록">NEW 자동 등록</span>':''}${bell}${why}
 <div class="meta" style="margin-top:6px">${hx?`<span title="52주 최고 ${fmt(hx.hi)}원 (${esc(hx.d)})">📉 ${ddTxt(hx)}</span> · `:''}${s.rec&&s.rec.mcap?'시총 '+mcapTxt(s.rec.mcap)+' · ':''}${s.sub?esc(s.sub):(s.sector?'':'섹터 모름')}${s._a1!=null&&g==='ok'?' · 1주 더 사면 '+pct(s._a1,1):''}</div>
 </div>`;
   }
@@ -1136,7 +1144,7 @@ function openMenu(){
 <button onclick="closeM('mSet');pickFile('US')">📥 키움 엑셀 올리기 — 미국</button>
 <button onclick="closeM('mSet');openDetail(null)">➕ 종목 직접 추가</button>
 <button onclick="closeM('mSet');exportList()">📤 종목 목록 내보내기 <span class="sm">(Claude에게 추천 받을 때)</span></button>
-<button onclick="closeM('mSet');$('#recFile').click()">🤖 Claude 추천 불러오기</button>
+<button onclick="closeM('mSet');$('#recFile').click()">Claude 추천 불러오기</button>
 <button onclick="closeM('mSet');openSim()">🧪 매수 시뮬레이션 (예: 1000만원이면 뭘 몇 주?)</button>
 <button onclick="closeM('mSet');openKw()">🔗 키움 잔고 (조회만)${D.kw?' <span class="sm">· '+esc(D.kw.at)+'</span>':''}</button>
 <button onclick="closeM('mSet');openDep()">💰 입금 기록 (적립 성과)</button>
@@ -1160,11 +1168,11 @@ let curKey=null, simN=1;
 // 추천 등급: S·A·B·C·D 중 하나, 애매하면 'B/C' 처럼 두 개
 function recGrade(s){const r=s.rec;if(!r)return '';const g=String(r.grade||r.tier||'').toUpperCase().replace(/\s*(OR|~|,)\s*/g,'/');return /^[SABCDE](\/[SABCDE])?$/.test(g)?g:''}
 function recBox(s){
-  const r=s.rec; if(!r) return '<div class="recbox">🤖 Claude 추천 없음 — ☰ 메뉴 → 📤 종목 목록 내보내기 후 Claude에게 "GO ETF 추천해줘"라고 하면 넣어 드려요.</div>';
+  const r=s.rec; if(!r) return '<div class="recbox">Claude 추천 없음 — ☰ 메뉴 → 📤 종목 목록 내보내기 후 Claude에게 "GO ETF 추천해줘"라고 하면 넣어 드려요.</div>';
   const m=D.set.scoreMax, rg=recGrade(s);
   const hasSc=r.sc&&Object.values(r.sc).some(x=>x!=null);
   const sc=hasSc?Object.keys(m).map(k=>`${SC_NAMES[k]} <b>${r.sc[k]!=null?r.sc[k]:'정보 부족'}</b>/${m[k]}${r.why&&r.why[k]?' — '+esc(r.why[k]):''}`).join('<br>')+`<br>합계 <b>${r.total??'정보 부족'}</b>`:'';
-  return `<div class="recbox"><div style="font-size:17px">🤖 Claude: <b style="font-size:20px">${rg?esc(rg)+' 등급 추천':'정보 부족'}</b></div>
+  return `<div class="recbox"><div style="font-size:17px">Claude: <b style="font-size:20px">${rg?esc(rg)+' 등급 추천':'정보 부족'}</b></div>
 ${r.reason?`<div style="margin:4px 0 6px;color:#1f2937">${esc(r.reason)}</div>`:''}
 <span class="sm">${esc(r.at||'')} 기준 공개 자료 · 아래에서 바꿀 수 있어요</span>
 ${sc?`<details style="margin-top:6px"><summary>점수 자세히</summary>${sc}</details>`:''}
@@ -1182,7 +1190,7 @@ function openDetail(key){
   const plBox=key&&(s.qty||0)>0?`<div class="dov"><div><span>평단</span><b>${PX(num(s.avg))}</b></div><div><span>지금</span><b>${PX(s.price)}</b></div><div><span>수익률</span><b class="${s._pl==null?'':s._pl>=0?'up':'dn'}">${s._pl==null?'모름':sgn(s._pl)+(s._pl*100).toFixed(1)+'%'}</b></div><div><span>평가손익</span><b class="${s._pl==null?'':s._pl>=0?'up':'dn'}">${s._cost!=null&&s._v!=null?sgn(s._v-s._cost)+mny2(s._v-s._cost,mkOf(s)):'모름'}</b></div><div><span>비중</span><b>${pct(s._w,1)}</b></div><div><span>평가금액</span><b>${s._v!=null?mny2(s._v,mkOf(s)):'모름'}</b></div></div>`:'';
   $('#detailBox').innerHTML=`
 <h3>${key?esc(s.name):'➕ 새 종목'}</h3>
-${key?`<div class="sm">${s.market==='US'?'🇺🇸 미국':'🇰🇷 국내'} · ${esc(s.code||'')} · ${tierChip(s)} ${secChip(s)} ${s._main?'<span class="b main">주력</span>':''}</div>
+${key?`<div class="sm">${s.market==='US'?'🇺🇸 미국':'🇰🇷 국내'} · ${esc(s.code||'')} · ${tierChip(s)} ${secTag(s)} ${s._main?'<span class="sct" style="color:#111827;background:#e5e7eb">주력</span>':''}</div>
 <span class="st ${s._st[0]}">${s._st[1]}</span>${plBox}
 <div class="sect"><h4>🧮 매수 계산</h4><div class="calc">
 <div class="row">몇 주 살까? <span class="step"><button onclick="simStep(-1)">−</button><input id="simN" type="number" min="1" value="1" oninput="simCalc()"><button onclick="simStep(1)">+</button></span></div>
@@ -1204,7 +1212,7 @@ ${s.recNew.src&&s.recNew.src.length?`<div class="sm">출처: ${s.recNew.src.map(
 <div style="display:flex;gap:8px;margin-top:10px"><button class="p" onclick="recAccept(true)">OK, ${esc(lowTier(gradeOf(s.recNew)))}로 바꾸기</button><button onclick="recAccept(false)">${esc(effTier(s)||'미정')} 그대로</button></div></div>`:''}
 ${key?recBox(s):''}
 <div class="grid">
-<label>티어 (상한)${sel('d_tier',[['',(recTier(s)?'🤖 Claude 추천 따름 → '+recTier(s)+' ('+D.set.caps[recTier(s)]+'%)':'🤖 Claude 추천 따름 (아직 없음)')],['S','S — 직접 지정 ('+D.set.caps.S+'%)'],['A','A ('+D.set.caps.A+'%)'],['B','B ('+D.set.caps.B+'%)'],['C','C ('+D.set.caps.C+'%)'],['D','D ('+D.set.caps.D+'%)'],['E','E ('+D.set.caps.E+'%)'],['X','제외 (매수 안 함)']],s.tier)}</label>
+<label>티어 (상한)${sel('d_tier',[['',(recTier(s)?'Claude 추천 따름 → '+recTier(s)+' ('+D.set.caps[recTier(s)]+'%)':'Claude 추천 따름 (아직 없음)')],['S','S — 직접 지정 ('+D.set.caps.S+'%)'],['A','A ('+D.set.caps.A+'%)'],['B','B ('+D.set.caps.B+'%)'],['C','C ('+D.set.caps.C+'%)'],['D','D ('+D.set.caps.D+'%)'],['E','E ('+D.set.caps.E+'%)'],['X','제외 (매수 안 함)']],s.tier)}</label>
 <label>바꾼 이유 <span>(선택)</span><input id="d_tierChg" placeholder="바꿀 때 메모"></label>
 </div>
 <details style="margin-top:8px"><summary class="sm">변경 이력 ${(s.tierLog||[]).length}건</summary><div class="log">${(s.tierLog||[]).slice().reverse().map(x=>`${esc(x.at)} : ${esc(TIER_NAME[x.from]??x.from)} → <b>${esc(TIER_NAME[x.to]??x.to)}</b> — ${esc(x.why)}`).join('<br>')||'없음'}</div></details>
@@ -1361,7 +1369,7 @@ function saveDetail(){
   const nt=g('d_tier');
   if(nt!==(s.tier||'')){   // 바뀐 것만 이력에 (이유는 선택)
     s.tierLog=s.tierLog||[];
-    s.tierLog.push({at:nowStr(),from:s.tier||('🤖'+(recTier(s)||'미정')),to:nt||('🤖'+(recTier(s)||'미정')),score:null,why:g('d_tierChg').trim()||'-'});
+    s.tierLog.push({at:nowStr(),from:s.tier||('추천 '+(recTier(s)||'미정')),to:nt||('추천 '+(recTier(s)||'미정')),score:null,why:g('d_tierChg').trim()||'-'});
     s.tier=nt;
   }
   s.name=name; s.market=g('d_market'); s.cur=g('d_cur');
