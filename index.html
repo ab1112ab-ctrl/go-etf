@@ -331,6 +331,12 @@ async function push(){
     if(D===d){ D.syncAt=stamp; store(); syncShow('연동됨'); }
   }catch(e){syncShow('올리기 실패');setTimeout(()=>{if(syncId===id)push()},30000)}
 }
+// 12/6: 알림 받는 휴대폰 목록은 기기끼리 합침 (예전엔 최신 저장 기기 것만 남아서, 다른 기기가 저장하면 휴대폰 등록이 지워졌음)
+function mergeSubs(a,b){
+  const gone=new Set([...((a&&a.pushGone)||[]),...((b&&b.pushGone)||[])]), m=new Map();
+  for(const s of [...((a&&a.pushSubs)||[]),...((b&&b.pushSubs)||[])]) if(s&&s.endpoint&&!gone.has(s.endpoint)) m.set(s.endpoint,s);
+  return {subs:[...m.values()],gone:[...gone].slice(-50)};
+}
 async function pull(){
   if(!syncPw||busy) return; busy=true;
   const id=syncId;
@@ -350,8 +356,10 @@ async function pull(){
     const rAt=remote.savedAtMs||e.updated||0, lAt=D.savedAtMs||0;
     if(rAt>lAt){
       localStorage.setItem(KEY+'_before_sync',ser(D));
-      D=fix(remote); D.syncAt=rAt; store(); render(); syncShow('연동됨');
-    } else if(lAt>rAt){ await push(); }
+      const ms=mergeSubs(remote,D), more=ms.subs.length!==((remote.pushSubs||[]).length);
+      D=fix(remote); D.pushSubs=ms.subs; D.pushGone=ms.gone; D.syncAt=rAt; store(); render(); syncShow('연동됨');
+      if(more) save();   // 이 기기에만 있던 휴대폰 등록을 서버에도
+    } else if(lAt>rAt){ const ms=mergeSubs(remote,D); D.pushSubs=ms.subs; D.pushGone=ms.gone; await push(); }
     else syncShow('연동됨');
     await pullRec();
   }catch(err){
@@ -991,11 +999,11 @@ async function pushOn(){
     const reg=await navigator.serviceWorker.ready;
     const b=atob(VAPID_PUB.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-VAPID_PUB.length%4)%4));
     const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(b,c=>c.charCodeAt(0))});
-    const j=sub.toJSON(); D.pushSubs=(D.pushSubs||[]).filter(x=>x.endpoint!==j.endpoint); D.pushSubs.push({endpoint:j.endpoint,keys:j.keys,at:nowStr()});
+    const j=sub.toJSON(); D.pushGone=(D.pushGone||[]).filter(x=>x!==j.endpoint); D.pushSubs=(D.pushSubs||[]).filter(x=>x.endpoint!==j.endpoint); D.pushSubs.push({endpoint:j.endpoint,keys:j.keys,at:nowStr()});
     save(); openPlan(); toast('🔔 이 기기에서 알림을 받아요');
   }catch(e){toast('알림 켜기 실패: '+e.message)}
 }
-async function pushOffAll(){ if(!await ask('알림 받는 기기를 모두 뺄까요?')) return; D.pushSubs=[]; save(); openPlan(); }
+async function pushOffAll(){ if(!await ask('알림 받는 기기를 모두 뺄까요?')) return; D.pushGone=[...(D.pushGone||[]),...(D.pushSubs||[]).map(x=>x.endpoint)].slice(-50); D.pushSubs=[]; save(); openPlan(); }
 function retSeries(s,H){
   const tr=(s.buys||[]).filter(b=>b.d&&b.n>0&&b.p>0).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
   const first=(tr.find(b=>b.side!=='sell')||{}).d; if(!first) return {pts:[],first:null};
@@ -1797,6 +1805,9 @@ if(SELFTEST){
     ok('관심(레포트만) 종목은 보유와 분리',compute('US').watch.map(s=>s.name).join(),'관심만');
     D.fx=fx0; D.fxAuto=fa0; D.cashUS=null;
     D.kw=null; D.deps=[]; D.cash=null; }
+  { const m=mergeSubs({pushSubs:[{endpoint:'a'}]},{pushSubs:[{endpoint:'b'},{endpoint:'a'}]});
+    ok('알림 기기: 두 기기 것 합침',m.subs.map(x=>x.endpoint).join(),'a,b');
+    ok('알림 기기: 끈 것은 안 살아남',mergeSubs({pushSubs:[{endpoint:'a'}]},{pushSubs:[],pushGone:['a']}).subs.length,0); }
   ok('계정마다 저장 칸 다름',dataKey('aaaaaaaaaaaaaaaa11')!==dataKey('bbbbbbbbbbbbbbbb22'),true);
   ok('계정 없으면 예전 칸',dataKey(''),KEY);
   D.stocks={'KR:E':newStock({key:'KR:E',name:'E',qty:0,price:10000,tier:'B'})};
