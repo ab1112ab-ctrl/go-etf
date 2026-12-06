@@ -57,8 +57,9 @@ textarea{resize:vertical}
 .c{background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 2px #0000000d;cursor:pointer;border-left:5px solid var(--unk)}
 .c.ok{border-left-color:var(--ok)}.c.stop{border-left-color:var(--stop)}.c.warn{border-left-color:var(--warn)}
 .c .r1{display:flex;align-items:center;gap:6px}
-.c .nm{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.c .w{margin-left:auto;font-size:22px;font-weight:800}
+.c .nm{font-weight:700;font-size:17px;min-width:0;flex:0 1 auto;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.25}
+.krw{font-size:.8em;color:#9ca3af;font-weight:500;white-space:nowrap;margin-left:4px}
+.c .w{margin-left:auto;font-size:22px;font-weight:800;flex:none;padding-left:6px}
 .c .meta{font-size:12px;color:var(--sub);margin-top:2px}
 .bar{position:relative;height:10px;background:#f3f4f6;border-radius:99px;margin:10px 0 4px;overflow:visible}
 .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--ok)}
@@ -676,7 +677,8 @@ function compute(m){
 // 돈 표시: 미국은 달러가 먼저 (원화는 작게)
 const manW=v=>{if(v==null)return '모름';v=Math.round(v);const a=Math.abs(v);return (v<0?'-':'')+(a>=1e8?(a/1e8).toFixed(2).replace(/\.?0+$/,'')+'억':a>=1e4?Math.round(a/1e4).toLocaleString('ko-KR')+'만':fmt(a))+'원'};
 function mny(krw,m){ m=m||MK; if(krw==null) return '모름'; if(m==='US'&&num(D.fx)){ const d=Math.abs(krw)/D.fx; return (krw<0?'-$':'$')+fmt(d,d>0&&d<1000?2:0); } return won(krw); }
-function mny2(krw,m){ m=m||MK; if(krw==null) return '모름'; if(m==='US'&&num(D.fx)) return mny(krw,m)+' <span class="sm">('+manW(krw)+')</span>'; return won(krw); }
+function mny2(krw,m){ m=m||MK; if(krw==null) return '모름'; if(m==='US'&&num(D.fx)) return mny(krw,m)+'<span class="krw">'+(krw<0?'-':'')+won(Math.abs(Math.round(krw)))+'</span>'; return won(krw); }   // 12/6 사장님: 미국은 달러·원화 둘 다
+function pxUS(v){ return v==null?'모름':'$'+fmt(v,2)+(num(D.fx)?'<span class="krw">'+won(Math.round(v*D.fx))+'</span>':''); }   // 달러 가격 + 원화
 const sgn=v=>v>=0?'+':'';
 function status(s,cf){
   if(s.broken) return ['stop','⛔ 매수 중단 · 산 이유 깨짐'];
@@ -715,13 +717,13 @@ function render(){
   const r=compute(), us=MK==='US', fx=num(D.fx);
   const RK=MK==='KR'?r:compute('KR'), RU=MK==='US'?r:compute('US');   // 시장마다 그 시장 종목만 계산 (서로 안 섞임)
   // ── 🇰🇷 / 🇺🇸 고르기 ──
-  $('#mk').innerHTML=[['KR','🇰🇷 한국 주식',RK],['US','🇺🇸 미국 주식',RU]].map(([m,l,x])=>`<button class="${MK===m?'on':''}" onclick="setMk('${m}')">${l}<small>${x.ok?mny(x.T,m):'모름'} · 보유 ${x.hold.length}</small></button>`).join('');
+  $('#mk').innerHTML=[['KR','🇰🇷 한국 주식',RK],['US','🇺🇸 미국 주식',RU]].map(([m,l,x])=>`<button class="${MK===m?'on':''}" onclick="setMk('${m}')">${l}<small>${x.ok?mny(x.T,m)+(m==='US'&&num(D.fx)&&x.T>0?' · '+manW(x.T):''):'모름'} · 보유 ${x.hold.length}</small></button>`).join('');
   $('#heroLbl').innerHTML=`${us?'🇺🇸 미국':'🇰🇷 한국'} 총자산 <span style="color:#6b7280">(주식 + 현금)</span>`;
-  $('#total').innerHTML=r.ok?mny(r.T)+(us&&fx?` <span style="font-size:16px;font-weight:600;color:#9ca3af">${manW(r.T)}</span>`:''):'모름';
-  const plTxt=r.pl==null?'':`<span>평가손익 <b class="${r.pl>=0?'up':'dn'}">${sgn(r.pl)}${mny(r.pl)} (${sgn(r.plr)}${(r.plr*100).toFixed(1)}%)</b></span>`;
-  $('#heroSub').innerHTML=r.ok&&r.T>0?plTxt+(r.cost>0?`<span>산 돈 ${mny(r.cost)}</span>`:''):'';
+  $('#total').innerHTML=r.ok?mny(r.T)+(us&&fx?` <span style="font-size:16px;font-weight:600;color:#9ca3af">${won(Math.round(r.T))}</span>`:''):'모름';
+  const plTxt=r.pl==null?'':`<span>평가손익 <b class="${r.pl>=0?'up':'dn'}">${sgn(r.pl)}${mny2(r.pl)} (${sgn(r.plr)}${(r.plr*100).toFixed(1)}%)</b></span>`;
+  $('#heroSub').innerHTML=r.ok&&r.T>0?plTxt+(r.cost>0?`<span>산 돈 ${mny2(r.cost)}</span>`:''):'';
   $('#heroBar').innerHTML=r.ok&&r.T>0?`<div class="stack"><i style="width:${r.S/r.T*100}%;background:#34d399"></i><i style="width:${r.C/r.T*100}%;background:#9ca3af"></i></div>
-<div class="slg"><span style="--c:#34d399">주식 <b>${pct(r.S/r.T,1)}</b> ${mny(r.S)}</span><span style="--c:#9ca3af">현금 <b>${pct(r.C/r.T,1)}</b> ${mny(r.C)}</span></div>`:'';
+<div class="slg"><span style="--c:#34d399">주식 <b>${pct(r.S/r.T,1)}</b> ${mny2(r.S)}</span><span style="--c:#9ca3af">현금 <b>${pct(r.C/r.T,1)}</b> ${mny2(r.C)}</span></div>`:'';
   $('#fxChip').style.display=us?'':'none';
   $('#fxChip').innerHTML=D.fx?`💵 <b>${fmt(D.fx,2)}</b>원/달러 · ${esc(D.fxAt||'')} ${String(D.fxSrc||'').startsWith('키움')?'키움':D.fxAuto?'자동':'직접'} ✏`:'💵 환율 모름 · 눌러서 받기';
   const tb=tab||(r.hold.length?'hold':'watch');
@@ -753,7 +755,7 @@ function render(){
   const dot=c=>`<span class="dot" style="background:${c}"></span>`;
   $('#fbar').innerHTML=tb==='ex'?'':[['','전체',base.length],['ok',dot('#22c55e')+'매수 가능',cnt('ok')],['stop',dot('#ef4444')+'중지',cnt('stop')],['unk',dot('#cbd5e1')+'미정',cnt('unk')]]
     .filter(([k,,n])=>!k||n).map(([k,l,n])=>`<button class="fp ${stF===k?'on':''}" onclick="setF('${k}')">${l} ${n}</button>`).join('')+
-    `<div class="seg"><span class="sl">정렬</span>`+[['tier','티어'],['room','비중']].map(([k,l])=>`<button class="${sortKey===k?'on':''}" onclick="setSort('${k}')" title="${k==='tier'?'티어 높은 순':'상한까지 여유 큰 순'}">${l}</button>`).join('')+'</div>';
+    `<div class="seg"><span class="sl">정렬</span>`+[['tier','티어'],['room','비중']].map(([k,l])=>`<button class="${sortKey===k?'on':''}" onclick="setSort('${k}')" title="${k==='tier'?'티어 높은 순':'비중 큰 순'}">${l}</button>`).join('')+'</div>';
   // ── 보유 한눈에 (보유 탭) ──
   const hb=$('#holdBox');
   if(tb==='hold'&&r.hold.length&&r.ok&&r.T>0){ hb.style.display=''; hb.innerHTML=holdHtml(r); } else { hb.style.display='none'; hb.innerHTML=''; }
@@ -764,7 +766,8 @@ function render(){
   if(qv) rows=(tb==='ex'?rows:r.act).filter(s=>qMatch(s,qv)&&(tb==='ex'||!stF||grp(s)===stF));   // 검색은 보유·관심 모두에서
   const tv=s=>{const i='SABCDEX'.indexOf(effTier(s)||'?');return (i<0?9:i)*10-(s._w||0)};   // 티어 → 같은 티어는 비중 큰 순
   const room=s=>s._cap==null||s._w==null?-1e9:s._cap/100-s._w;   // 상한까지 남은 여유 (클수록 더 채울 수 있음)
-  const cmp={tier:(a,b)=>tv(a)-tv(b), room:(a,b)=>(room(b)-room(a))||(tv(a)-tv(b))};
+  const wv=s=>s._w==null?-1:s._w;   // 12/6 사장님: '비중' = 비중 큰 순서대로
+  const cmp={tier:(a,b)=>tv(a)-tv(b), room:(a,b)=>(wv(b)-wv(a))||(tv(a)-tv(b))};
   rows=rows.slice().sort(cmp[sortKey]||cmp.tier);
   if(tb==='ex'){
     const cv=us?D.cashUS:D.cash;
@@ -785,7 +788,7 @@ function render(){
   const gs=Object.entries(g).sort((a,b)=>Math.max(b[1].w,(tg[b[0]]||0)/100)-Math.max(a[1].w,(tg[a[0]]||0)/100));
   const tsum=Object.values(tg).reduce((a,b)=>a+(num(b)||0),0);
   const scale=Math.max(25,...gs.map(([k,o])=>Math.max(o.w*100,tg[k]||0)))*1.1;   // 막대 끝 = 가장 큰 값보다 조금 크게
-  $('#sec').innerHTML=`<h3 style="display:flex;align-items:center">🏭 ${MK==='US'?'🇺🇸':'🇰🇷'} 업종 비중 <span class="sm" style="margin-left:6px">(지금 vs 🎯목표 · 참고용, 매수 막지 않음)</span><button style="margin-left:auto" onclick="openSecT()">🎯 목표 정하기</button></h3>`+
+  $('#sec').innerHTML=`<h3 style="display:flex;align-items:center;gap:8px"><span style="flex:1;min-width:0">🏭 ${MK==='US'?'🇺🇸 미국':'🇰🇷 한국'} 업종 비중<br><span class="sm" style="font-weight:500">지금 vs 🎯목표 · 참고용, 매수 막지 않음</span></span><button style="flex:none;white-space:nowrap" onclick="openSecT()">🎯 목표 정하기</button></h3>`+
     (r.ok&&r.T>0&&r.S>0?donutHtml(r,secWeights(r)):`<div class="sm" style="margin:4px 0 10px">🍩 ${MK==='US'?'미국':'한국'} 보유 종목이 아직 없어서 도넛 그래프는 사면 나와요.</div>`)+
     (gs.map(([k,o])=>{const t=num(tg[k]), w=o.w*100, d=t==null?null:w-t;
       const msg=t==null?'<span class="sm">목표 없음</span>':Math.abs(d)<1?'<span style="color:var(--ok)">목표 근처</span>':d<0?`<span style="color:var(--pri)">목표까지 ${(-d).toFixed(1)}%p</span>`:`<span style="color:var(--warn)">목표보다 +${d.toFixed(1)}%p</span>`;
@@ -837,12 +840,12 @@ function holdHtml(r){
   const best=hs.filter(s=>s._pl!=null).sort((a,b)=>b._pl-a._pl);
   const pl=v=>v==null?'<span class="sm">-</span>':`<b style="color:${v>=0?'#dc2626':'#2563eb'}">${sgn(v)}${(v*100).toFixed(1)}%</b>`;
   return `<h3>💼 ${MK==='US'?'🇺🇸 미국':'🇰🇷 한국'} 보유 한눈에 <span class="sm">${hs.length}종목</span></h3>
-<div class="sumc"><div><span>평가금액</span><b>${mny(r.S)}</b></div><div><span>산 돈</span><b>${r.cost>0?mny(r.cost):'모름'}</b></div>
-<div><span>평가손익</span><b style="color:${(r.pl||0)>=0?'#dc2626':'#2563eb'}">${r.pl==null?'모름':sgn(r.pl)+mny(r.pl)}</b></div><div><span>수익률</span><b style="color:${(r.plr||0)>=0?'#dc2626':'#2563eb'}">${r.plr==null?'모름':sgn(r.plr)+(r.plr*100).toFixed(1)+'%'}</b></div></div>
+<div class="sumc"><div><span>평가금액</span><b>${mny2(r.S)}</b></div><div><span>산 돈</span><b>${r.cost>0?mny2(r.cost):'모름'}</b></div>
+<div><span>평가손익</span><b style="color:${(r.pl||0)>=0?'#dc2626':'#2563eb'}">${r.pl==null?'모름':sgn(r.pl)+mny2(r.pl)}</b></div><div><span>수익률</span><b style="color:${(r.plr||0)>=0?'#dc2626':'#2563eb'}">${r.plr==null?'모름':sgn(r.plr)+(r.plr*100).toFixed(1)+'%'}</b></div></div>
 <div class="ov"><svg viewBox="0 0 200 200" style="width:170px;height:170px;flex:none">${arcs}
 <text x="100" y="94" text-anchor="middle" font-size="13" fill="#6b7280">주식</text><text x="100" y="116" text-anchor="middle" font-size="20" font-weight="800" fill="#111827">${pct(r.S/r.T,0)}</text></svg>
 <div class="ovr"><span></span><span class="sm">종목</span><span class="sm" style="text-align:right">비중 / 상한</span><span class="sm" style="text-align:right">수익률</span>
-${hs.map((s,i)=>`<i style="background:${PAL[i%PAL.length]}"></i><a href="#" onclick="openDetail('${esc(s.key)}');return false" style="color:inherit;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</a><span style="text-align:right"><b>${pct(s._w,1)}</b><span class="sm"> / ${s._cap==null?'?':s._cap+'%'}</span></span><span style="text-align:right">${pl(s._pl)}</span>`).join('')}
+${hs.map((s,i)=>`<i style="background:${PAL[i%PAL.length]}"></i><a href="#" onclick="openDetail('${esc(s.key)}');return false" style="color:inherit;text-decoration:none;word-break:keep-all;overflow-wrap:anywhere">${esc(s.name)}</a><span style="text-align:right"><b>${pct(s._w,1)}</b><span class="sm"> / ${s._cap==null?'?':s._cap+'%'}</span></span><span style="text-align:right">${pl(s._pl)}</span>`).join('')}
 ${r.C>0?`<i style="background:#9ca3af"></i><span>💵 현금</span><span style="text-align:right"><b>${pct(r.C/r.T,1)}</b></span><span></span>`:''}</div></div>
 ${best.length>1?`<div class="sm" style="margin-top:8px">📈 제일 좋은 종목 ${esc(best[0].name)} ${sgn(best[0]._pl)}${(best[0]._pl*100).toFixed(1)}% · 📉 제일 안 좋은 종목 ${esc(best[best.length-1].name)} ${sgn(best[best.length-1]._pl)}${(best[best.length-1]._pl*100).toFixed(1)}%</div>`:''}`;
 }
@@ -1102,7 +1105,7 @@ function card(s){
   const g=s._st[0], cap=s._cap, held=(s.qty||0)>0, us=s.cur==='USD';
   const rg=recGrade(s);
   const rec=(s.tier&&rg&&!rg.split('/').includes(s.tier))?`<span class="b rec">🤖 ${esc(rg)} 추천</span>`:'';
-  const P=v=>v==null?'모름':us?'$'+fmt(v,2):fmt(v)+'원';
+  const P=v=>v==null?'모름':us?pxUS(v):fmt(v)+'원';
   const pxd=s.price!=null&&/^\d{4}-\d\d-\d\d$/.test(s.pxDay||'')?' <span class="sm">('+s.pxDay.slice(5).replace('-','/')+')</span>':'';
   const hx=hiOf(s);
   const plb=v=>v==null?'':`<span class="plb ${v>=0?'up':'dn'}">${sgn(v)}${(v*100).toFixed(1)}%</span>`;
@@ -1113,7 +1116,7 @@ function card(s){
     const fill=(s._w!=null&&cap)?Math.min(100,s._w*100/cap*80):0;   // 상한 = 막대 80% 지점
     return `<div class="c ${g}" onclick="openDetail('${esc(s.key)}')">${top}
 <div class="bar ${g}"><i style="width:${fill}%"></i>${cap?'<u style="left:80%"></u>':''}</div>
-<div class="barl"><span>${fq(s.qty)}주 · ${s._v!=null?mny(s._v,mkOf(s)):'가격 모름'}</span><span>${cap==null?'상한 모름':'상한 '+cap+'%'+(s._w!=null?' · 여유 '+sgn(cap-s._w*100)+(cap-s._w*100).toFixed(1)+'%p':'')}</span></div>
+<div class="barl"><span>${fq(s.qty)}주 · ${s._v!=null?mny2(s._v,mkOf(s)):'가격 모름'}</span><span>${cap==null?'상한 모름':'상한 '+cap+'%'+(s._w!=null?' · 여유 '+sgn(cap-s._w*100)+(cap-s._w*100).toFixed(1)+'%p':'')}</span></div>
 <div class="hrow"><span>평단 ${P(num(s.avg))} → 지금 <b>${P(s.price)}</b>${pxd}</span>${plb(s._pl)}</div>
 <span class="st ${g}">${s._st[1]}</span>${bell}${why}
 <div class="meta" style="margin-top:6px">${hx?`<span title="52주 최고 ${fmt(hx.hi)}원 (${esc(hx.d)})">📉 ${ddTxt(hx)}</span> · `:''}${s.rec&&s.rec.mcap?'시총 '+mcapTxt(s.rec.mcap)+' · ':''}${s.sub?esc(s.sub):(s.sector?'':'섹터 모름')}${s._a1!=null&&g==='ok'?' · 1주 더 사면 '+pct(s._a1,1):''}</div>
@@ -1121,7 +1124,7 @@ function card(s){
   }
   return `<div class="c ${g} wl" onclick="openDetail('${esc(s.key)}')">${top}
 <div class="hrow"><span><b>${P(s.price)}</b>${pxd}${hx?` · <span title="52주 최고 ${fmt(hx.hi)}원 (${esc(hx.d)})">📉 ${ddTxt(hx)}</span>`:''}</span><span class="sm">${cap==null?'상한 모름':'상한 '+cap+'%'}${s.rec&&s.rec.mcap?' · 시총 '+mcapTxt(s.rec.mcap):''}</span></div>
-<span class="st ${g}">${s._st[1]}${s._pk>0&&g!=='unk'?' · 1주 '+mny(s._pk,mkOf(s)):''}${s._a1!=null&&g==='ok'&&!s._empty?' → '+pct(s._a1,1):''}</span>${bell}${why}
+<span class="st ${g}">${s._st[1]}${s._pk>0&&g!=='unk'?' · 1주 '+mny2(s._pk,mkOf(s)):''}${s._a1!=null&&g==='ok'&&!s._empty?' → '+pct(s._a1,1):''}</span>${bell}${why}
 </div>`;
 }
 function unEx(k){const s=D.stocks[k];if(!s)return;s.ex=false;D.excl[k]=false;save();render();toast(s.name+' → 개별종목으로 옮김')}
@@ -1175,8 +1178,8 @@ function openDetail(key){
   const v=x=>x==null?'':esc(x);
   const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(([a,b])=>`<option value="${a}"${a===cur?' selected':''}>${b}</option>`).join('')}</select>`;
   compute(mkOf(s));
-  const cashHas=num(mkOf(s)==='US'?D.cashUS:D.cash)>0, PX=x=>x==null?'모름':s.cur==='USD'?'$'+fmt(x,2):fmt(x)+'원';
-  const plBox=key&&(s.qty||0)>0?`<div class="dov"><div><span>평단</span><b>${PX(num(s.avg))}</b></div><div><span>지금</span><b>${PX(s.price)}</b></div><div><span>수익률</span><b class="${s._pl==null?'':s._pl>=0?'up':'dn'}">${s._pl==null?'모름':sgn(s._pl)+(s._pl*100).toFixed(1)+'%'}</b></div><div><span>평가손익</span><b class="${s._pl==null?'':s._pl>=0?'up':'dn'}">${s._cost!=null&&s._v!=null?sgn(s._v-s._cost)+mny(s._v-s._cost,mkOf(s)):'모름'}</b></div><div><span>비중</span><b>${pct(s._w,1)}</b></div><div><span>평가금액</span><b>${s._v!=null?mny(s._v,mkOf(s)):'모름'}</b></div></div>`:'';
+  const cashHas=num(mkOf(s)==='US'?D.cashUS:D.cash)>0, PX=x=>x==null?'모름':s.cur==='USD'?pxUS(x):fmt(x)+'원';
+  const plBox=key&&(s.qty||0)>0?`<div class="dov"><div><span>평단</span><b>${PX(num(s.avg))}</b></div><div><span>지금</span><b>${PX(s.price)}</b></div><div><span>수익률</span><b class="${s._pl==null?'':s._pl>=0?'up':'dn'}">${s._pl==null?'모름':sgn(s._pl)+(s._pl*100).toFixed(1)+'%'}</b></div><div><span>평가손익</span><b class="${s._pl==null?'':s._pl>=0?'up':'dn'}">${s._cost!=null&&s._v!=null?sgn(s._v-s._cost)+mny2(s._v-s._cost,mkOf(s)):'모름'}</b></div><div><span>비중</span><b>${pct(s._w,1)}</b></div><div><span>평가금액</span><b>${s._v!=null?mny2(s._v,mkOf(s)):'모름'}</b></div></div>`:'';
   $('#detailBox').innerHTML=`
 <h3>${key?esc(s.name):'➕ 새 종목'}</h3>
 ${key?`<div class="sm">${s.market==='US'?'🇺🇸 미국':'🇰🇷 국내'} · ${esc(s.code||'')} · ${tierChip(s)} ${secChip(s)} ${s._main?'<span class="b main">주력</span>':''}</div>
@@ -1263,7 +1266,7 @@ function openSim(){
   if(us&&!fx){toast('환율을 먼저 받아 주세요 (위 💵 환율)');return}
   const c0=us?(num(D.cashUS)||1000):(num(D.cash)||10000000);
   $('#setBox').innerHTML=`<h3>🧪  매수 시뮬레이션</h3><p class="sm" style="font-size:14px">이 돈으로 사장님 방식대로 사면 어떻게 되는지 미리 봐요. <b>실제 데이터는 바뀌지 않아요.</b><br>① 안 가진 종목 보초병 1주 → ② 1주씩 돌아가며 모으기 (티어 높은 순·상한까지 덜 찬 순), 상한 넘는 매수는 안 함</p>
-<div class="grid"><label>쓸 돈 (${us?'달러 $':'원'})<input id="simBud" type="number" step="any" value="${c0}"></label><label class="sm" style="justify-content:flex-end">지금 ${us?'달러 예수금':'예수금'} ${mny(r.C)} · 예수금보다 많으면 그만큼 새로 넣는 돈으로 계산</label>
+<div class="grid"><label>쓸 돈 (${us?'달러 $':'원'})<input id="simBud" type="number" step="any" value="${c0}"></label><label class="sm" style="justify-content:flex-end">지금 ${us?'달러 예수금':'예수금'} ${mny2(r.C)} · 예수금보다 많으면 그만큼 새로 넣는 돈으로 계산</label>
 <label class="full">🎯 업종 목표 비중 지키기<select id="simSec"><option value="0">아니오 (종목 상한만)</option><option value="1"${localStorage.getItem('goetf_simsec')==='1'?' selected':''}>예 (업종 목표를 넘는 매수는 안 함)${Object.keys(secTOf(MK)||{}).length?'':' — 목표 아직 없음'}</option></select></label></div>
 <div class="btns" style="position:static"><span class="sp"></span><button class="p" onclick="runSim()">시뮬레이션</button></div><div id="simRes"></div>
 <div class="btns"><span class="sp"></span><button onclick="closeM('mSet')">닫기</button></div>`;
@@ -1273,10 +1276,10 @@ function runSim(){
   const b=num($('#simBud').value); if(!(b>0)){toast('금액을 넣어 주세요');return}
   const us=$('#simSec')&&$('#simSec').value==='1'; if(!SELFTEST) localStorage.setItem('goetf_simsec',us?'1':'0');
   const p=planBuys(MK==='US'?b*num(D.fx):b,us,MK); if(p.err){$('#simRes').innerHTML=`<div class="warn">${p.err}</div>`;return}
-  $('#simRes').innerHTML=`<div class="calc" style="margin-top:10px"><b>${p.buys.length}종목 · ${p.buys.reduce((a,x)=>a+x.n,0)}주 · ${mny(p.spent)} 사용 · 남는 돈 ${mny(p.left)}</b>
-<div class="sm">총자산 ${mny(p.T)} 기준${p.skip?` · 티어 미정·제외·가격 모름 ${p.skip}종목은 뺌`:''}</div></div>
+  $('#simRes').innerHTML=`<div class="calc" style="margin-top:10px"><b>${p.buys.length}종목 · ${p.buys.reduce((a,x)=>a+x.n,0)}주 · ${mny2(p.spent)} 사용 · 남는 돈 ${mny2(p.left)}</b>
+<div class="sm">총자산 ${mny2(p.T)} 기준${p.skip?` · 티어 미정·제외·가격 모름 ${p.skip}종목은 뺌`:''}</div></div>
 <div class="prev" style="margin-top:8px"><table><tr><th class="l">종목</th><th>티어</th><th>살 주수</th><th>금액</th><th>비중 (지금→후)</th><th>상한</th></tr>
-${p.buys.map(x=>`<tr><td class="l">${esc(x.name)}${x.first?' 🪖':''}</td><td>${tierBadge(x.tier)}</td><td><b>${x.n}주</b></td><td>${mny(x.amt)}</td><td>${pct(x.w0,1)} → <b>${pct(x.w1,1)}</b></td><td>${(x.cap*100).toFixed(0)}%</td></tr>`).join('')||'<tr><td class="l" colspan="6">살 수 있는 종목이 없어요 (예산·상한 확인)</td></tr>'}</table></div>
+${p.buys.map(x=>`<tr><td class="l">${esc(x.name)}${x.first?' 🪖':''}</td><td>${tierBadge(x.tier)}</td><td><b>${x.n}주</b></td><td>${mny2(x.amt)}</td><td>${pct(x.w0,1)} → <b>${pct(x.w1,1)}</b></td><td>${(x.cap*100).toFixed(0)}%</td></tr>`).join('')||'<tr><td class="l" colspan="6">살 수 있는 종목이 없어요 (예산·상한 확인)</td></tr>'}</table></div>
 ${p.secFull&&p.secFull.length?`<div class="sm" style="margin-top:6px">🎯 업종 목표에 닿아 더 안 산 업종: ${p.secFull.map(esc).join(', ')}</div>`:''}
 ${p.cant&&p.cant.length?`<div class="warn">1주만 사도 상한을 넘어 못 산 종목: ${p.cant.map(esc).join(', ')}<br><span class="sm">총자산이 커지면 살 수 있어요.</span></div>`:''}<p class="sm">🪖 = 보초병(처음 1주). 가격은 GO에 저장된 현재가 기준이라 실제 주문 가격과 다를 수 있어요.</p>`;
 }
