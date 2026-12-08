@@ -641,9 +641,10 @@ function effTier(s){return s.tier||recTier(s)}
 function capOf(s){
   const t=effTier(s);
   if(t==='X') return 0;
+  const ov=num(s.capOv);   // 12/8 사장님: 종목마다 내가 정한 상한 (25·30·40% …) → 티어 상한보다 먼저, 0~100%
+  if(ov!=null) return Math.max(0,Math.min(ov,100));
   if(!t) return null;
-  let c=num(s.capOv);
-  if(c==null) c=num(D.set.caps[t]);
+  const c=num(D.set.caps[t]);
   return Math.min(c??0,t==='S'?MAX_S:MAX_CAP);
 }
 // 12/6 사장님: 한국·미국을 따로 — 비중·상한·현금·총자산 모두 그 시장 안에서만 (m 없으면 지금 보는 시장)
@@ -1132,14 +1133,14 @@ function card(s){
     const fill=(s._w!=null&&cap)?Math.min(100,s._w*100/cap*80):0;   // 상한 = 막대 80% 지점
     return `<div class="c ${g}" onclick="openDetail('${esc(s.key)}')">${top}
 <div class="bar ${g}"><i style="width:${fill}%"></i>${cap?'<u style="left:80%"></u>':''}</div>
-<div class="barl"><span>${fq(s.qty)}주 · ${s._v!=null?mny2(s._v,mkOf(s)):'가격 모름'}</span><span>${cap==null?'상한 모름':'상한 '+cap+'%'+(s._w!=null?' · 여유 '+sgn(cap-s._w*100)+(cap-s._w*100).toFixed(1)+'%p':'')}</span></div>
+<div class="barl"><span>${fq(s.qty)}주 · ${s._v!=null?mny2(s._v,mkOf(s)):'가격 모름'}</span><span>${cap==null?'상한 모름':'상한 '+cap+'%'+(num(s.capOv)!=null?' ✏':'')+(s._w!=null?' · 여유 '+sgn(cap-s._w*100)+(cap-s._w*100).toFixed(1)+'%p':'')}</span></div>
 <div class="hrow"><span>평단 ${P(num(s.avg))} → 지금 <b>${P(s.price)}</b>${pxd}</span>${plb(s._pl)}</div>
 <span class="st ${g}">${s._st[1]}</span>${s.autoAt&&(Date.now()-new Date(s.autoAt))/864e5<7?' <span class="sct" style="color:#b45309;background:#fef3c7" title="키움에서 새로 사서 자동 등록">NEW 자동 등록</span>':''}${bell}${why}
 <div class="meta" style="margin-top:6px">${hx?`<span title="52주 최고 ${fmt(hx.hi)}원 (${esc(hx.d)})">📉 ${ddTxt(hx)}</span> · `:''}${s.rec&&s.rec.mcap?'시총 '+mcapTxt(s.rec.mcap)+' · ':''}${s.sub?esc(s.sub):(s.sector?'':'섹터 모름')}${s._a1!=null&&g==='ok'?' · 1주 더 사면 '+pct(s._a1,1):''}</div>
 </div>`;
   }
   return `<div class="c ${g} wl" onclick="openDetail('${esc(s.key)}')">${top}
-<div class="hrow"><span><b>${P(s.price)}</b>${pxd}${hx?` · <span title="52주 최고 ${fmt(hx.hi)}원 (${esc(hx.d)})">📉 ${ddTxt(hx)}</span>`:''}</span><span class="sm">${cap==null?'상한 모름':'상한 '+cap+'%'}${s.rec&&s.rec.mcap?' · 시총 '+mcapTxt(s.rec.mcap):''}</span></div>
+<div class="hrow"><span><b>${P(s.price)}</b>${pxd}${hx?` · <span title="52주 최고 ${fmt(hx.hi)}원 (${esc(hx.d)})">📉 ${ddTxt(hx)}</span>`:''}</span><span class="sm">${cap==null?'상한 모름':'상한 '+cap+'%'+(num(s.capOv)!=null?' ✏':'')}${s.rec&&s.rec.mcap?' · 시총 '+mcapTxt(s.rec.mcap):''}</span></div>
 <span class="st ${g}">${s._st[1]}${s._pk>0&&g!=='unk'?' · 1주 '+mny2(s._pk,mkOf(s)):''}${s._a1!=null&&g==='ok'&&!s._empty?' → '+pct(s._a1,1):''}</span>${bell}${why}
 </div>`;
 }
@@ -1222,6 +1223,7 @@ ${key?recBox(s):''}
 <div class="grid">
 <label>티어 (상한)${sel('d_tier',[['',(recTier(s)?'Claude 추천 따름 → '+recTier(s)+' ('+D.set.caps[recTier(s)]+'%)':'Claude 추천 따름 (아직 없음)')],['S','S — 직접 지정 ('+D.set.caps.S+'%)'],['A','A ('+D.set.caps.A+'%)'],['B','B ('+D.set.caps.B+'%)'],['C','C ('+D.set.caps.C+'%)'],['D','D ('+D.set.caps.D+'%)'],['E','E ('+D.set.caps.E+'%)'],['X','제외 (매수 안 함)']],s.tier)}</label>
 <label>바꾼 이유 <span>(선택)</span><input id="d_tierChg" placeholder="바꿀 때 메모"></label>
+<label class="full">✏ 내 비중 상한 (%) <span>(비우면 티어 상한${effTier(s)&&effTier(s)!=='X'?' '+(D.set.caps[effTier(s)]??'?')+'%':''} · 0~100%, 예: 25·30·40)</span><input id="d_capOv" type="number" min="0" max="100" step="any" value="${v(s.capOv)}" placeholder="티어 상한 그대로"></label>
 </div>
 <details style="margin-top:8px"><summary class="sm">변경 이력 ${(s.tierLog||[]).length}건</summary><div class="log">${(s.tierLog||[]).slice().reverse().map(x=>`${esc(x.at)} : ${esc(TIER_NAME[x.from]??x.from)} → <b>${esc(TIER_NAME[x.to]??x.to)}</b> — ${esc(x.why)}`).join('<br>')||'없음'}</div></details>
 </div>
@@ -1380,6 +1382,9 @@ function saveDetail(){
     s.tierLog.push({at:nowStr(),from:s.tier||('추천 '+(recTier(s)||'미정')),to:nt||('추천 '+(recTier(s)||'미정')),score:null,why:g('d_tierChg').trim()||'-'});
     s.tier=nt;
   }
+  {const co=g('d_capOv').trim(), nc=co===''?null:num(co);
+   if(co!==''&&(nc==null||nc<0||nc>100)){toast('내 비중 상한은 0~100% 사이로');return}
+   if(nc!==(num(s.capOv)??null)){ s.tierLog=s.tierLog||[]; s.tierLog.push({at:nowStr(),from:'상한 '+(num(s.capOv)!=null?s.capOv+'%':'티어대로'),to:'상한 '+(nc!=null?nc+'%':'티어대로'),score:null,why:g('d_tierChg').trim()||'직접 설정'}); s.capOv=nc; }}
   s.name=name; s.market=g('d_market'); s.cur=g('d_cur');
   s.qty=num(g('d_qty'))||0; s.avg=num(g('d_avg')); {const np=num(g('d_price')); if(np!==s.price){ s.price=np; s.pxAt=nowStr(); s.pxDay='직접 입력'; }}
   s.ex=g('d_ex')==='1';
@@ -1641,7 +1646,10 @@ if(SELFTEST){
   ok('55점→D',Calc.suggest(55,DEF_SET.cut),'D');
   ok('49점→E',Calc.suggest(49,DEF_SET.cut),'E');
   ok('채점 빠지면 모름',Calc.score({ind:25},DEF_SET.scoreMax),null);
-  ok('개별 상한 9% 넣어도 5%',capOf({tier:'A',capOv:9}),5);
+  ok('개별 상한은 내가 정한 대로 (A인데 25%)',capOf({tier:'A',capOv:25}),25);
+  ok('개별 상한 비우면 티어대로',capOf({tier:'A',capOv:null}),Math.min(D.set.caps.A,5));
+  ok('개별 상한 100% 넘으면 100',capOf({tier:'S',capOv:150}),100);
+  ok('제외(X)는 개별 상한 있어도 0',capOf({tier:'X',capOv:30}),0);
   // 환율 대조
   const f1=fxCheck({v:1335.52,at:'2026-11-29',src:'A'},{v:1334.9,at:'2026-11-27',src:'B'});
   ok('환율 두 곳 대조 OK',f1.v===1335.52&&!f1.warn,true);
@@ -1684,7 +1692,7 @@ if(SELFTEST){
   D.stocks['KR:000660'].rec={grade:'S'};
   ok('S 추천',recGrade(D.stocks['KR:000660']),'S');
   ok('S 티어 상한 10%',capOf({tier:'S'}),10);
-  ok('S도 10% 넘게 못 함',capOf({tier:'S',capOv:15}),10);
+  ok('S 개별 40% 가능',capOf({tier:'S',capOv:40}),40);
   ok('상한 S10 A5 B4 C3 D2 E1',['S','A','B','C','D','E'].map(t=>capOf({tier:t})).join(),'10,5,4,3,2,1');
   ok('예전 저장값도 새 상한으로',fix({set:{caps:{A:4,B:3,C:1,D:0.5}},stocks:{}}).set.caps.A,5);
   ok('추천이 내 티어 안 바꿈',D.stocks['KR:005930'].tier,'A');
