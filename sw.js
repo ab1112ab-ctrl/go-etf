@@ -5,7 +5,9 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;   // 구글 서버·환율은 건드리지 않음
-  e.respondWith(fetch(e.request).then(r => {
+  // 12/8: 화면(html)은 브라우저 저장본(최대 10분) 말고 꼭 서버에 새로 물어봄 — PC에 새 기능이 늦게 뜨던 일
+  const page = e.request.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('.html');
+  e.respondWith(fetch(page ? new Request(e.request, { cache: 'no-cache' }) : e.request).then(r => {
     const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); return r;
   }).catch(() => caches.match(e.request).then(r => r || caches.match('./'))));
 });
